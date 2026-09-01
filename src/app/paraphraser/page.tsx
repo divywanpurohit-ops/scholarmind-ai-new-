@@ -20,6 +20,7 @@ import {
   Monitor
 } from "lucide-react";
 import Link from "next/link";
+import InteractiveSynonymText from "@/components/InteractiveSynonymText";
 
 interface ParaphraseModeConfig {
   id: "bypass" | "academic" | "fluency" | "formal" | "creative" | "shorten" | "expand";
@@ -382,9 +383,10 @@ export default function ParaphraserPage() {
                 </div>
               </div>
             ) : outputText ? (
-              <div className="whitespace-pre-wrap leading-relaxed select-text">
-                {outputText}
-              </div>
+              <InteractiveSynonymText 
+                text={outputText} 
+                onTextChange={(newTxt) => setOutputText(newTxt)} 
+              />
             ) : (
               <div className="h-full flex flex-col items-center justify-center space-y-3 py-20 text-slate-400 text-center">
                 <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-300">
@@ -393,7 +395,7 @@ export default function ParaphraserPage() {
                 <div>
                   <p className="text-xs font-bold text-slate-600">No Paraphrased Output Yet</p>
                   <p className="text-[11px] text-slate-400 mt-1 max-w-xs">
-                    Choose a mode above and click "Paraphrase Text".
+                    Choose a mode above and click "Paraphrase Text" to get interactive word synonyms.
                   </p>
                 </div>
               </div>

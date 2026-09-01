@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import SentenceHeatmapScanner from "@/components/SentenceHeatmapScanner";
+import InteractiveSynonymText from "@/components/InteractiveSynonymText";
 import { extractTextFromFile, exportToPDF, exportToDocx } from "@/lib/document-parser";
 
 interface MetricData {
@@ -885,9 +886,10 @@ export default function HumanizerPage() {
                   })}
                 </div>
               ) : (
-                <div className="whitespace-pre-wrap leading-relaxed select-text">
-                  {outputText}
-                </div>
+                <InteractiveSynonymText 
+                  text={outputText} 
+                  onTextChange={(newTxt) => setOutputText(newTxt)} 
+                />
               )
             ) : (
               <div className="h-full flex flex-col items-center justify-center space-y-3 py-20 text-slate-400 text-center">
@@ -897,7 +899,7 @@ export default function HumanizerPage() {
                 <div>
                   <p className="text-xs font-bold text-slate-600">No Output Yet</p>
                   <p className="text-[11px] text-slate-400 mt-1 max-w-xs">
-                    Click "Double-Bypass" to produce 100% human-verified text.
+                    Click "Double-Bypass" to produce 100% human-verified text with clickable synonyms.
                   </p>
                 </div>
               </div>
