@@ -26,9 +26,17 @@ import {
   Smartphone,
   Monitor,
   Settings2,
-  ArrowRight
+  ArrowRight,
+  FileCheck2,
+  Flame,
+  Lock,
+  Tag,
+  Plus,
+  X
 } from "lucide-react";
 import Link from "next/link";
+import SentenceHeatmapScanner from "@/components/SentenceHeatmapScanner";
+import { extractTextFromFile, exportToPDF, exportToDocx } from "@/lib/document-parser";
 
 interface MetricData {
   aiProbability: number;
@@ -65,6 +73,13 @@ export default function HumanizerPage() {
   // Mobile active tab: "input" | "paraphrase" | "output"
   const [mobileTab, setMobileTab] = useState<"input" | "paraphrase" | "output">("input");
   
+  // Toggle Sentence Heatmap
+  const [showHeatmap, setShowHeatmap] = useState(false);
+  
+  // Freeze Technical Terms (Keywords that should NEVER be modified)
+  const [freezeTerms, setFreezeTerms] = useState<string[]>(["CRISPR", "RNA-Seq", "PyTorch"]);
+  const [newFreezeInput, setNewFreezeInput] = useState("");
+
   const [mode, setMode] = useState<"academic" | "bypass" | "natural" | "executive" | "simplify">("bypass");
   const [paraphraseMode, setParaphraseMode] = useState<"bypass" | "academic" | "fluency" | "formal" | "creative">("bypass");
   const [intensity, setIntensity] = useState<"light" | "medium" | "heavy">("heavy");
@@ -76,6 +91,7 @@ export default function HumanizerPage() {
   
   const [isLoading, setIsLoading] = useState(false);
   const [isParaphrasing, setIsParaphrasing] = useState(false);
+  const [isFileReading, setIsFileReading] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isDiffMode, setIsDiffMode] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -152,7 +168,8 @@ export default function HumanizerPage() {
           text: inputText,
           mode: paraphraseMode,
           apiKey: customKey || undefined,
-          customEndpoint: customEndpoint || undefined
+          customEndpoint: customEndpoint || undefined,
+          freezeWords: freezeTerms
         })
       });
       const data = await res.json();
@@ -183,7 +200,8 @@ export default function HumanizerPage() {
             text: inputText,
             mode: "bypass",
             apiKey: customKey || undefined,
-            customEndpoint: customEndpoint || undefined
+            customEndpoint: customEndpoint || undefined,
+            freezeWords: freezeTerms
           })
         });
         const pData = await pRes.json();
@@ -308,26 +326,40 @@ export default function HumanizerPage() {
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Direct PDF / Word / Text File Upload Handler
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) setInputText(content);
-    };
-    reader.readAsText(file);
+
+    setIsFileReading(true);
+    try {
+      const extracted = await extractTextFromFile(file);
+      if (extracted && extracted.trim().length > 0) {
+        setInputText(extracted.trim());
+      }
+    } catch (err) {
+      console.error("File extraction error:", err);
+    } finally {
+      setIsFileReading(false);
+    }
   };
 
-  const handleDownload = (format: "txt" | "md" | "docx") => {
+  // Export handlers (.txt, .md, .docx, .pdf)
+  const handleDownload = (format: "txt" | "md" | "docx" | "pdf") => {
     if (!outputText) return;
-    const element = document.createElement("a");
-    const file = new Blob([outputText], { type: "text/plain" });
-    element.href = URL.createObjectURL(file);
-    element.download = `ScholarMind_Humanized_${Date.now()}.${format}`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
+    if (format === "pdf") {
+      exportToPDF(outputText, `ScholarMind_Humanized_${Date.now()}.pdf`);
+    } else if (format === "docx") {
+      exportToDocx(outputText, `ScholarMind_Humanized_${Date.now()}.docx`);
+    } else {
+      const element = document.createElement("a");
+      const file = new Blob([outputText], { type: "text/plain" });
+      element.href = URL.createObjectURL(file);
+      element.download = `ScholarMind_Humanized_${Date.now()}.${format}`;
+      document.body.appendChild(element);
+      element.click();
+      document.body.removeChild(element);
+    }
   };
 
   const handleToggleAudio = () => {
@@ -345,6 +377,17 @@ export default function HumanizerPage() {
     }
   };
 
+  const addFreezeTerm = () => {
+    if (newFreezeInput.trim() && !freezeTerms.includes(newFreezeInput.trim())) {
+      setFreezeTerms([...freezeTerms, newFreezeInput.trim()]);
+      setNewFreezeInput("");
+    }
+  };
+
+  const removeFreezeTerm = (term: string) => {
+    setFreezeTerms(freezeTerms.filter(t => t !== term));
+  };
+
   const wordCountIn = inputText.trim().split(/\s+/).filter(Boolean).length;
   const wordCountPara = paraphrasedText.trim().split(/\s+/).filter(Boolean).length;
   const wordCountOut = outputText.trim().split(/\s+/).filter(Boolean).length;
@@ -352,7 +395,7 @@ export default function HumanizerPage() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 lg:space-y-8 p-3 sm:p-4 lg:p-8 pb-28 lg:pb-8">
       
-      {/* Header Banner - Responsive */}
+      {/* Header Banner */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div>
           <div className="flex items-center gap-3">
@@ -365,19 +408,32 @@ export default function HumanizerPage() {
                 <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black rounded-full uppercase tracking-wider shadow-sm">
                   100% Bypass • 0% AI
                 </span>
-                <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black rounded-md uppercase tracking-wider">
-                  Unlimited Words
+                <span className="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black rounded-md uppercase tracking-wider">
+                  PDF / Word Import
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Double-bypass engine with structural paraphrasing & burstiness for Turnitin & GPTZero.
+                Double-bypass engine with structural paraphrasing, live sentence heatmap & freeze keyword protection.
               </p>
             </div>
           </div>
         </div>
 
         {/* Action Controls & Mode Switcher */}
-        <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+        <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end flex-wrap">
+          {/* Heatmap Toggle Button */}
+          <button
+            onClick={() => setShowHeatmap(!showHeatmap)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm border ${
+              showHeatmap
+                ? "bg-amber-500 text-white border-amber-600 shadow-amber-500/20"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>{showHeatmap ? "Hide Heatmap" : "🔍 AI Heatmap Scanner"}</span>
+          </button>
+
           {/* Desktop Studio Switcher (Hidden on Mobile) */}
           <div className="hidden lg:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
             <button
@@ -429,7 +485,60 @@ export default function HumanizerPage() {
         </div>
       </div>
 
-      {/* Mobile Tab Segmented Stepper (Visible ONLY on Mobile/Tablet) */}
+      {/* Freeze Technical Keywords Bar */}
+      <div className="bg-slate-50/80 p-3 rounded-2xl border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 text-slate-500 font-bold uppercase text-[10px]">
+            <Lock className="w-3 h-3 text-indigo-600" />
+            <span>Freeze Protected Terms:</span>
+          </div>
+          {freezeTerms.map(t => (
+            <span key={t} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md font-bold text-[11px] flex items-center gap-1">
+              {t}
+              <button onClick={() => removeFreezeTerm(t)} className="text-slate-400 hover:text-rose-600">×</button>
+            </span>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1 w-full sm:w-auto">
+          <input
+            type="text"
+            value={newFreezeInput}
+            onChange={(e) => setNewFreezeInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addFreezeTerm()}
+            placeholder="Add term (e.g. mRNA)..."
+            className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-slate-800 bg-white focus:outline-none focus:border-indigo-500 w-full sm:w-36"
+          />
+          <button
+            onClick={addFreezeTerm}
+            className="p-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+            title="Add Protected Term"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Live Sentence Heatmap (Expandable View) */}
+      <AnimatePresence>
+        {showHeatmap && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
+            <SentenceHeatmapScanner 
+              text={outputText || inputText} 
+              onTextUpdate={(newText) => {
+                if (outputText) setOutputText(newText);
+                else setInputText(newText);
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Tab Segmented Stepper */}
       <div className="flex lg:hidden bg-slate-200/70 p-1 rounded-2xl gap-1">
         <button
           onClick={() => setMobileTab("input")}
@@ -534,16 +643,17 @@ export default function HumanizerPage() {
                 type="file" 
                 ref={fileInputRef} 
                 onChange={handleFileUpload} 
-                accept=".txt,.md,.tex,.doc,.docx" 
+                accept=".pdf,.docx,.doc,.txt,.md,.tex" 
                 className="hidden" 
               />
               <button 
                 onClick={() => fileInputRef.current?.click()}
-                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all text-xs flex items-center gap-1"
-                title="Upload Document"
+                disabled={isFileReading}
+                className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all text-xs flex items-center gap-1 font-bold border border-slate-200/80"
+                title="Direct PDF / Word / Text Upload"
               >
-                <UploadCloud className="w-3.5 h-3.5" />
-                <span className="text-[10px] font-bold uppercase hidden sm:inline">Upload</span>
+                {isFileReading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5 text-indigo-600" />}
+                <span className="text-[10px] uppercase">Upload PDF/DOCX</span>
               </button>
               <button 
                 onClick={() => setInputText("")}
@@ -558,7 +668,7 @@ export default function HumanizerPage() {
           <textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Paste your AI text, thesis section, or essay draft here..."
+            placeholder="Paste your AI text, thesis section, or upload PDF/Word document..."
             className="flex-1 w-full min-h-[340px] bg-transparent border-none focus:outline-none text-slate-800 font-serif leading-relaxed text-sm resize-none custom-scrollbar"
           />
 
@@ -691,7 +801,7 @@ export default function HumanizerPage() {
               )}
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <button
                 onClick={() => setIsDiffMode(!isDiffMode)}
                 className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center gap-1 ${
@@ -721,13 +831,30 @@ export default function HumanizerPage() {
                 {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
 
-              <button
-                onClick={() => handleDownload("txt")}
-                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
-                title="Download .TXT"
-              >
-                <Download className="w-3.5 h-3.5" />
-              </button>
+              {/* Export Dropdown (.PDF, .DOCX, .TXT, .MD) */}
+              <div className="relative group">
+                <button
+                  className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all font-bold text-xs flex items-center gap-1 border border-slate-200/80"
+                  title="Export Options"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="text-[10px] font-black uppercase">Export</span>
+                </button>
+                <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-slate-200 rounded-xl shadow-xl p-1 z-30 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all">
+                  <button onClick={() => handleDownload("pdf")} className="w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
+                    <span>📄</span> PDF Document
+                  </button>
+                  <button onClick={() => handleDownload("docx")} className="w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
+                    <span>📝</span> Word (.DOCX)
+                  </button>
+                  <button onClick={() => handleDownload("txt")} className="w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
+                    <span>📃</span> Plain Text (.TXT)
+                  </button>
+                  <button onClick={() => handleDownload("md")} className="w-full text-left px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-1.5">
+                    <span>📑</span> Markdown (.MD)
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -797,7 +924,7 @@ export default function HumanizerPage() {
         </div>
       </div>
 
-      {/* Sticky Mobile Floating Action Bar (Phone Only) */}
+      {/* Sticky Mobile Floating Action Bar */}
       <div className="sm:hidden fixed bottom-0 left-0 right-0 p-3 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 flex items-center gap-2 shadow-2xl">
         <button
           onClick={handleDoubleBypass}
