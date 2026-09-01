@@ -10,6 +10,83 @@
   --premium-border: rgba(255, 255, 255, 0.08);
   --glass-bg: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(255, 255, 255, 0.4);
+  --card-bg: #ffffff;
+  --card-border: rgba(226, 232, 240, 0.7);
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --input-bg: #ffffff;
+}
+
+/* ─── Dark Mode Variables ─────────────────────── */
+.dark {
+  --background: #0d1117;
+  --foreground: #e2e8f0;
+  --sidebar-bg: #010409;
+  --sidebar-active: #161b22;
+  --glass-bg: rgba(15, 23, 42, 0.85);
+  --glass-border: rgba(99, 102, 241, 0.18);
+  --card-bg: #161b22;
+  --card-border: rgba(48, 54, 61, 0.8);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --input-bg: #0d1117;
+}
+
+.dark body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .glass-card {
+  background: rgba(22, 27, 34, 0.85);
+  border-color: rgba(48, 54, 61, 0.8);
+  color: #e2e8f0;
+}
+
+.dark .glass-card:hover {
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.08);
+  transform: translateY(-1px);
+}
+
+.dark textarea,
+.dark input[type="text"],
+.dark input[type="password"],
+.dark select {
+  background: #0d1117 !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(48, 54, 61, 0.9) !important;
+}
+
+.dark textarea::placeholder,
+.dark input::placeholder {
+  color: #475569 !important;
+}
+
+.dark .text-slate-800 { color: #e2e8f0 !important; }
+.dark .text-slate-700 { color: #cbd5e1 !important; }
+.dark .text-slate-600 { color: #94a3b8 !important; }
+.dark .text-slate-500 { color: #64748b !important; }
+.dark .text-slate-900 { color: #f1f5f9 !important; }
+.dark .bg-white { background-color: #161b22 !important; }
+.dark .bg-white\/70 { background-color: rgba(22, 27, 34, 0.85) !important; }
+.dark .bg-white\/95 { background-color: rgba(13, 17, 23, 0.97) !important; }
+.dark .bg-slate-50 { background-color: #0d1117 !important; }
+.dark .bg-slate-50\/70 { background-color: rgba(13, 17, 23, 0.7) !important; }
+.dark .bg-slate-100 { background-color: #161b22 !important; }
+.dark .bg-slate-100\/80 { background-color: rgba(22, 27, 34, 0.8) !important; }
+.dark .bg-slate-200\/70 { background-color: rgba(30, 41, 59, 0.7) !important; }
+.dark .border-slate-100 { border-color: rgba(48, 54, 61, 0.7) !important; }
+.dark .border-slate-200 { border-color: rgba(48, 54, 61, 0.9) !important; }
+.dark .border-slate-200\/80 { border-color: rgba(48, 54, 61, 0.8) !important; }
+.dark .hover\:bg-slate-100:hover { background-color: #1e293b !important; }
+.dark .hover\:bg-slate-200\/80:hover { background-color: rgba(30, 41, 59, 0.8) !important; }
+.dark .hover\:bg-slate-50:hover { background-color: #161b22 !important; }
+
+/* Dark Mode Fixed Header/Footer */
+.dark .bg-white\/95.backdrop-blur-md {
+  background: rgba(13, 17, 23, 0.97) !important;
+  border-color: rgba(48, 54, 61, 0.8) !important;
 }
 
 @theme inline {

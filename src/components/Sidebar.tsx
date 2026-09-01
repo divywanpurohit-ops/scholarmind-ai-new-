@@ -27,6 +27,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import ThemeToggle from "./ThemeToggle";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/" },
@@ -128,7 +129,13 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       </div>
 
       {/* Bottom Action */}
-      <div className="mt-8 space-y-4">
+      <div className="mt-8 space-y-3">
+        {/* Dark / Light Mode Row */}
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-white/5 border border-white/5">
+          <span className="text-xs text-slate-400 font-medium">Dark Mode</span>
+          <ThemeToggle />
+        </div>
+
         <div className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
           <div className="flex justify-between items-center text-xs">
             <span className="text-slate-400 font-medium">Storage</span>
