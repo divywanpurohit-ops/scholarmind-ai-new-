@@ -8,6 +8,21 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "ScholarMind AI | Ultimate Academic OS",
   description: "Next-generation AI-powered research workspace for elite academics.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "ScholarMind AI",
+  },
+  manifest: "/manifest.json",
+};
+
+export const viewport = {
+  themeColor: "#6366f1",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

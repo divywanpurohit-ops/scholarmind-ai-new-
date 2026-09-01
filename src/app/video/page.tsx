@@ -15,7 +15,8 @@ import {
   RefreshCcw,
   Clock,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  UploadCloud
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
@@ -52,20 +53,53 @@ export default function VideoStudio() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("scholarmind_video_scenes") || "[]");
+    if (saved.length > 0) setScenes(saved);
+  }, []);
+
   const handleAddScene = async () => {
     if (!currentPrompt) return;
     setIsGenerating(true);
     
-    setTimeout(() => {
+    try {
+      const savedKeys = JSON.parse(localStorage.getItem("scholarmind_api_keys") || "{}");
+      const userKey = savedKeys.gemini;
+
+      const response = await fetch("/api/writer", { 
+        method: "POST",
+        headers: { 
+          "Content-Type": "application/json",
+          "x-api-key": userKey || ""
+        },
+        body: JSON.stringify({ 
+          text: `Provide a highly detailed, cinematic scientific visualization description for a 3D animation of: ${currentPrompt}. Keep it under 20 words.` 
+        }),
+      });
+
+      const data = await response.json();
+      
       const newScene = {
-        prompt: currentPrompt,
+        prompt: data.result || currentPrompt,
         status: "Rendered"
       };
-      setScenes([...scenes, newScene]);
+      const updated = [...scenes, newScene];
+      setScenes(updated);
+      localStorage.setItem("scholarmind_video_scenes", JSON.stringify(updated));
       setActiveSceneIndex(scenes.length);
       setCurrentPrompt("");
+    } catch (error) {
+      console.error("Scene generation failed:", error);
+      const newScene = {
+        prompt: currentPrompt,
+        status: "Rendered (Offline)"
+      };
+      const updated = [...scenes, newScene];
+      setScenes(updated);
+      localStorage.setItem("scholarmind_video_scenes", JSON.stringify(updated));
+    } finally {
       setIsGenerating(false);
-    }, 1500);
+    }
   };
 
   const handleAssemble = () => {
@@ -122,14 +156,14 @@ export default function VideoStudio() {
   return (
     <div className="space-y-8 p-6 max-w-[1600px] mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 premium-gradient rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
             <Video className="w-6 h-6 text-white" />
           </div>
           <div>
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">AI Video Studio</h1>
-            <p className="text-sm text-slate-500 font-medium">Create multi-scene scientific simulations with temporary 1-hour secure storage.</p>
+            <p className="text-sm text-slate-500 font-medium">Create multi-scene scientific simulations with secure storage.</p>
           </div>
         </div>
         
@@ -139,9 +173,9 @@ export default function VideoStudio() {
               initial={{ x: 20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: 20, opacity: 0 }}
-              className="flex items-center gap-4 bg-rose-50 border border-rose-100 px-6 py-3 rounded-2xl shadow-sm"
+              className="flex items-center gap-4 bg-rose-50 border border-rose-100 px-6 py-3 rounded-2xl shadow-sm w-full md:w-auto justify-between"
             >
-              <div className="flex flex-col items-end">
+              <div className="flex flex-col items-start md:items-end">
                 <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest">Erasure In</span>
                 <span className="text-sm font-black text-rose-600 font-mono">{formatTime(timeLeft)}</span>
               </div>
@@ -241,18 +275,26 @@ export default function VideoStudio() {
             </AnimatePresence>
           </div>
 
-          <div className="flex items-center gap-6">
-            <button className="flex-1 py-5 bg-white border border-slate-200 rounded-2xl text-xs font-black text-slate-700 hover:border-indigo-400 hover:text-indigo-600 transition-all flex items-center justify-center gap-3 uppercase tracking-widest">
-              <Share2 className="w-5 h-5" />
-              Secure Link
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button 
+              onClick={() => window.open(`https://wa.me/?text=Check out my ScholarMind research video: ${window.location.href}`, '_blank')}
+              className="flex-1 py-5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-emerald-100 transition-all flex items-center justify-center gap-3"
+            >
+              WhatsApp
+            </button>
+            <button 
+              onClick={() => window.open(`https://t.me/share/url?url=${window.location.href}&text=Check out my ScholarMind research video`, '_blank')}
+              className="flex-1 py-5 bg-sky-50 text-sky-600 border border-sky-100 rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-sky-100 transition-all flex items-center justify-center gap-3"
+            >
+              Telegram
             </button>
             <button 
               onClick={handleDownload}
               disabled={!generatedVideo}
-              className={`flex-1 py-5 bg-white border border-slate-200 rounded-2xl text-xs font-black text-slate-700 hover:border-emerald-400 hover:text-emerald-600 transition-all flex items-center justify-center gap-3 uppercase tracking-widest ${!generatedVideo && 'opacity-50 cursor-not-allowed'}`}
+              className={`flex-1 py-5 bg-slate-900 text-white rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-3 uppercase tracking-widest ${!generatedVideo && 'opacity-50 cursor-not-allowed'}`}
             >
               <Download className="w-5 h-5" />
-              Download 4K MP4
+              Download 4K
             </button>
           </div>
         </div>
@@ -307,14 +349,23 @@ export default function VideoStudio() {
                   className="w-full h-28 p-5 bg-slate-50 border border-slate-200 rounded-[1.5rem] text-sm font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-400 resize-none shadow-inner"
                 />
               </div>
-              <button 
-                onClick={handleAddScene}
-                disabled={!currentPrompt || isGenerating}
-                className="w-full py-4 bg-white border border-slate-200 text-slate-700 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:border-indigo-400 hover:text-indigo-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                Add Scene
-              </button>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <button 
+                  onClick={handleAddScene}
+                  disabled={!currentPrompt || isGenerating}
+                  className="flex-1 py-4 bg-white border border-slate-200 text-slate-700 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:border-indigo-400 hover:text-indigo-600 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Add Scene
+                </button>
+                <button 
+                  onClick={() => alert("Video upload coming soon...")}
+                  className="flex-1 py-4 bg-slate-50 border border-slate-200 text-slate-400 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:border-indigo-400 hover:text-indigo-600 transition-all flex items-center justify-center gap-2"
+                >
+                  <UploadCloud className="w-4 h-4" />
+                  Upload
+                </button>
+              </div>
             </div>
 
             <button 

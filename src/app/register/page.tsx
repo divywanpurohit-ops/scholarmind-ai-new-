@@ -105,9 +105,9 @@ export default function RegisterPage() {
               </span>
             </div>
 
-            <button className="w-full py-5 premium-gradient text-white rounded-3xl font-bold text-sm uppercase tracking-widest shadow-xl shadow-indigo-500/20 hover:scale-[1.02] active:scale-95 transition-all">
+            <Link href="/" className="w-full py-5 premium-gradient text-white rounded-3xl font-bold text-sm uppercase tracking-widest shadow-xl shadow-indigo-500/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center">
               Initialize My Research Workspace
-            </button>
+            </Link>
           </form>
         </div>
 

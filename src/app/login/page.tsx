@@ -69,9 +69,9 @@ export default function LoginPage() {
               <span className="text-xs font-medium text-slate-600">Remember me</span>
             </div>
 
-            <button className="w-full py-4 premium-gradient text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 transition-all">
+            <Link href="/" className="w-full py-4 premium-gradient text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center">
               Sign In
-            </button>
+            </Link>
           </form>
 
           <div className="relative my-8">

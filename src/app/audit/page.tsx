@@ -38,38 +38,70 @@ export default function ResearchAudit() {
   const [isAuditing, setIsAuditing] = useState(false);
   const [auditComplete, setAuditComplete] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [manuscriptText, setManuscriptText] = useState("");
+  const [aiAuditResults, setAiAuditResults] = useState<any[]>([]);
 
-  const startAudit = () => {
+  const startAudit = async () => {
     setIsAuditing(true);
     setAuditComplete(false);
     setProgress(0);
     
+    // Simulate progress bar
     const interval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setTimeout(() => {
-            setIsAuditing(false);
-            setAuditComplete(true);
-          }, 500);
-          return 100;
-        }
-        return prev + 5;
-      });
-    }, 150);
+      setProgress(prev => (prev < 90 ? prev + 5 : prev));
+    }, 100);
+
+    try {
+      if (manuscriptText) {
+        const savedKeys = JSON.parse(localStorage.getItem("scholarmind_api_keys") || "{}");
+        const userKey = savedKeys.gemini;
+
+        const response = await fetch("/api/writer", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "x-api-key": userKey || ""
+          },
+          body: JSON.stringify({ 
+            text: `Audit this research text for academic integrity, tone, and data consistency issues. List exactly 3 issues. Return JSON array of objects with "type", "message", and "severity" (High/Medium/Low). Text: ${manuscriptText.substring(0, 2000)}` 
+          }),
+        });
+
+        const data = await response.json();
+        const cleanedResult = data.result.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(cleanedResult);
+        setAiAuditResults(parsed);
+      } else {
+        setAiAuditResults(detailedIssues);
+      }
+      
+      setProgress(100);
+      clearInterval(interval);
+      setTimeout(() => {
+        setIsAuditing(false);
+        setAuditComplete(true);
+      }, 500);
+    } catch (error) {
+      console.error("Audit failed:", error);
+      setAiAuditResults(detailedIssues);
+      setProgress(100);
+      clearInterval(interval);
+      setIsAuditing(false);
+      setAuditComplete(true);
+    }
   };
 
   return (
     <div className="space-y-8 p-6 max-w-[1400px] mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 premium-gradient rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Research Audit & Integrity</h1>
-            <p className="text-sm text-slate-500 font-medium">Professional manuscript vetting for consistency, plagiarism, and data validity.</p>
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Audit & Integrity</h1>
+            <p className="text-sm text-slate-500 font-medium">Professional vetting for consistency and data validity.</p>
           </div>
         </div>
       </div>
@@ -78,32 +110,38 @@ export default function ResearchAudit() {
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass-panel p-20 text-center space-y-8 shadow-2xl border-dashed border-2 border-indigo-100"
+          className="glass-panel p-8 md:p-20 text-center space-y-8 shadow-2xl border-dashed border-2 border-indigo-100"
         >
-          <div className="w-32 h-32 bg-indigo-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-4 relative">
-            <Upload className="w-12 h-12 text-indigo-600" />
+          <div className="w-24 h-24 md:w-32 md:h-32 bg-indigo-50 rounded-[2.5rem] flex items-center justify-center mx-auto mb-4 relative">
+            <Upload className="w-8 h-8 md:w-12 md:h-12 text-indigo-600" />
             <div className="absolute -top-2 -right-2 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md border border-slate-100">
               <Sparkles className="w-5 h-5 text-indigo-500" />
             </div>
           </div>
           <div className="space-y-4">
-            <h2 className="text-4xl font-bold text-slate-900">Manuscript Integrity Shield</h2>
-            <p className="text-slate-500 font-medium max-w-xl mx-auto text-lg leading-relaxed">
+            <h2 className="text-2xl md:text-4xl font-bold text-slate-900">Manuscript Integrity Shield</h2>
+            <textarea 
+              value={manuscriptText}
+              onChange={(e) => setManuscriptText(e.target.value)}
+              placeholder="Paste your abstract or full manuscript text here for an integrity audit..."
+              className="w-full max-w-3xl h-48 p-6 bg-slate-50 border border-slate-100 rounded-[2rem] text-sm font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 resize-none shadow-inner mx-auto block"
+            />
+            <p className="text-slate-500 font-medium max-w-xl mx-auto text-base md:text-lg leading-relaxed">
               Upload your research document to perform a deep-scan audit. 
-              Our AI verifies cross-table consistency, citation validity, and scientific tone.
+              Our AI verifies cross-table consistency and citation validity.
             </p>
           </div>
-          <div className="flex justify-center gap-6 pt-4">
+          <div className="flex flex-col sm:flex-row justify-center gap-4 pt-4">
             <button 
               onClick={startAudit}
-              className="px-10 py-5 premium-gradient text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-indigo-500/30 hover:scale-105 transition-all flex items-center gap-3"
+              className="w-full sm:w-auto px-10 py-5 premium-gradient text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-indigo-500/30 hover:scale-105 transition-all flex items-center justify-center gap-3"
             >
               <FileCheck className="w-5 h-5" />
-              Start Audit Scan
+              Start Scan
             </button>
-            <button className="px-10 py-5 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-50 transition-all flex items-center gap-3">
+            <button className="w-full sm:w-auto px-10 py-5 bg-white border border-slate-200 text-slate-600 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-50 transition-all flex items-center justify-center gap-3">
               <Globe className="w-5 h-5" />
-              Import from DOI
+              Import DOI
             </button>
           </div>
         </motion.div>
@@ -186,15 +224,15 @@ export default function ResearchAudit() {
             </div>
 
             <div className="grid grid-cols-1 gap-4">
-              {detailedIssues.map((issue, i) => (
+              {aiAuditResults.map((issue, i) => (
                 <motion.div 
                   key={issue.id}
                   initial={{ x: 20, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
                   transition={{ delay: i * 0.1 }}
-                  className="glass-panel p-6 flex items-center justify-between group hover:border-indigo-200 transition-all shadow-md"
+                  className="glass-panel p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 group hover:border-indigo-200 transition-all shadow-md"
                 >
-                  <div className="flex items-center gap-6">
+                  <div className="flex items-start md:items-center gap-6">
                     <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
                       issue.severity === 'High' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 
                       'bg-amber-50 text-amber-600 border border-amber-100'
@@ -211,7 +249,7 @@ export default function ResearchAudit() {
                       <p className="text-base font-bold text-slate-800">{issue.message}</p>
                     </div>
                   </div>
-                  <button className="flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-lg">
+                  <button className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-lg">
                     {issue.action}
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -219,8 +257,8 @@ export default function ResearchAudit() {
               ))}
             </div>
 
-            <div className="glass-panel p-8 premium-gradient text-white flex items-center justify-between shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 p-8 opacity-10">
+            <div className="glass-panel p-6 md:p-8 premium-gradient text-white flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-10 hidden sm:block">
                 <ShieldCheck className="w-32 h-32" />
               </div>
               <div className="space-y-3 relative z-10">
@@ -229,9 +267,9 @@ export default function ResearchAudit() {
                   <span className="text-[10px] font-black uppercase tracking-widest">Global Integrity Check</span>
                 </div>
                 <h4 className="text-2xl font-bold">Unify Manuscript Data</h4>
-                <p className="text-sm text-indigo-100 font-medium max-w-xl">Our auditor detected inconsistencies between your dataset and the written summary. Would you like to auto-sync the Abstract with the verified Table data?</p>
+                <p className="text-sm text-indigo-100 font-medium max-w-xl">Our auditor detected inconsistencies. Would you like to auto-sync the Abstract with verified Table data?</p>
               </div>
-              <button className="px-10 py-5 bg-white text-indigo-900 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-50 transition-all shadow-xl relative z-10">
+              <button className="w-full lg:w-auto px-10 py-5 bg-white text-indigo-900 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-indigo-50 transition-all shadow-xl relative z-10">
                 Auto-Sync Data
               </button>
             </div>

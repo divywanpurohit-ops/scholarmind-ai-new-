@@ -1,148 +1,185 @@
 "use client";
 
 import { 
-  Sparkles, 
   Search, 
-  UploadCloud, 
+  PenTool, 
+  BookOpen, 
+  Sparkles, 
+  TrendingUp, 
+  Clock, 
+  Activity, 
   FileText, 
-  Languages, 
   Presentation, 
-  Video,
+  Video, 
+  Database, 
+  Zap, 
   ArrowUpRight,
-  TrendingUp,
-  BookOpen,
-  Quote,
-  FolderKanban,
-  Clock,
+  Calculator,
+  ShieldCheck,
   CheckCircle2,
-  AlertCircle
+  Wand2
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-
-const stats = [
-  { label: "Projects", value: "12", growth: "+2", icon: FolderKanban },
-  { label: "Papers", value: "154", growth: "+24", icon: FileText },
-  { label: "Citations", value: "2.4k", growth: "+142", icon: Quote },
-  { label: "h-index", value: "18", growth: "+1", icon: TrendingUp },
-];
+import { useState, useEffect } from "react";
+import { cn } from "@/lib/utils";
+import ScientificDiscovery from "@/components/ScientificDiscovery";
 
 const actionCards = [
-  { title: "Academic Search", desc: "Search 200M+ global papers", icon: Search, color: "bg-blue-500", href: "/search" },
-  { title: "Literature Review", desc: "Synthesize related works", icon: FileText, color: "bg-indigo-500", href: "/review" },
-  { title: "Research Audit", desc: "Check academic integrity", icon: Sparkles, color: "bg-purple-500", href: "/audit" },
-  { title: "Translator Pro", desc: "100+ languages preserved", icon: Languages, color: "bg-pink-500", href: "/translator" },
-  { title: "PPT Studio", desc: "Create slides from research", icon: Presentation, color: "bg-orange-500", href: "/ppt" },
-  { title: "Video Studio", desc: "Generate scientific explainers", icon: Video, color: "bg-rose-500", href: "/video" },
+  { title: "AI Humanizer Pro", desc: "100% bypass AI detection (Turnitin, GPTZero, CopyLeaks).", icon: Wand2, href: "/humanizer", color: "bg-indigo-600" },
+  { title: "Academic Search", desc: "Access 200M+ peer-reviewed papers with AI summaries.", icon: Search, href: "/search", color: "bg-blue-600" },
+  { title: "AI Writer", desc: "Draft methodology, findings, and abstracts instantly.", icon: PenTool, href: "/writer", color: "bg-emerald-600" },
+  { title: "Review Synthesis", desc: "Synthesize literature reviews from multiple DOIs.", icon: BookOpen, href: "/review", color: "bg-rose-600" },
+  { title: "PPT Studio", desc: "Generate professional slides from research abstracts.", icon: Presentation, href: "/ppt", color: "bg-amber-600" },
+  { title: "Video Studio", desc: "Create scientific visualizations from text prompts.", icon: Video, href: "/video", color: "bg-sky-600" },
+  { title: "Data Lab", desc: "Advanced statistical analysis and chart generation.", icon: Activity, href: "/data-lab", color: "bg-violet-600" },
+  { title: "Research Audit", desc: "Ensure manuscript integrity and academic tone.", icon: ShieldCheck, href: "/audit", color: "bg-teal-600" },
+  { title: "RAG Copilot", desc: "Interactive chat with your research documents.", icon: Database, href: "/copilot", color: "bg-slate-900" },
+];
+
+const stats = [
+  { label: "Total Citations", value: "1,248", growth: "+12%", icon: FileText },
+  { label: "Impact Factor", value: "8.4", growth: "+0.4", icon: TrendingUp },
+  { label: "Active Reviews", value: "4", growth: "Stable", icon: Activity },
+  { label: "Data Samples", value: "42.5k", growth: "+5k", icon: Calculator },
 ];
 
 const recentActivity = [
-  { id: 1, action: "Generated Citation", detail: "Quantum Decryption Algorithms in Post-Silicon Era", time: "2 hours ago", icon: Quote, status: "success" },
-  { id: 2, action: "Translated Abstract", detail: "Machine Learning in Molecular Dynamics", time: "5 hours ago", icon: Languages, status: "success" },
-  { id: 3, action: "Failed Integrity Check", detail: "Draft_v2.docx - Plagiarism Flagged", time: "Yesterday", icon: AlertCircle, status: "error" },
-  { id: 4, action: "Created Presentation", detail: "Blockchain Energy Trading", time: "Yesterday", icon: Presentation, status: "success" },
+  { id: 1, action: "Search Result Saved", detail: "Nature Climate Change: CRISPR Methodology", time: "2m ago", status: "success", icon: Search },
+  { id: 2, action: "PPT Generated", detail: "Quantum Computing Survey v2", time: "15m ago", status: "success", icon: Presentation },
+  { id: 3, action: "Audit Failed", detail: "Tone check on manuscript draft - Informal language detected", time: "1h ago", status: "error", icon: ShieldCheck },
 ];
 
 export default function Dashboard() {
+  const [profile, setProfile] = useState<any>({ name: "Scholar" });
+  const [dailyTip, setDailyTip] = useState("Loading scholarly tip...");
+
+  useEffect(() => {
+    const savedProfile = JSON.parse(localStorage.getItem("scholarmind_profile") || "{}");
+    if (savedProfile.name) {
+      setProfile(savedProfile);
+    } else {
+      const defaultProfile = { name: "Dr. Scholar", institution: "Global Research Institute", field: "Advanced AI & Quantum Computing" };
+      localStorage.setItem("scholarmind_profile", JSON.stringify(defaultProfile));
+      setProfile(defaultProfile);
+    }
+
+    const fetchTip = async () => {
+      try {
+        const savedKeys = JSON.parse(localStorage.getItem("scholarmind_api_keys") || "{}");
+        const userKey = savedKeys.gemini;
+        const res = await fetch("/api/writer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": userKey || "" },
+          body: JSON.stringify({ text: "Provide one precise, high-impact academic research tip for today.", tool: "draft" })
+        });
+        const data = await res.json();
+        setDailyTip(data.result || "Consistent writing is the key to publication.");
+      } catch (e) {
+        setDailyTip("Focus on clarity and reproducibility in your methodology.");
+      }
+    };
+    fetchTip();
+  }, []);
+
   return (
     <div className="space-y-10 pb-8">
       {/* Hero Section */}
-      <motion.div 
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8 }}
-        className="relative overflow-hidden rounded-[32px] bg-white border border-slate-200 p-10 flex items-center justify-between shadow-sm"
-      >
-        <div className="relative z-10 space-y-4 max-w-2xl">
-          <div className="flex items-center gap-2 px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full w-fit">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="text-[10px] font-bold uppercase tracking-widest">Pro Researcher</span>
+      <div className="flex flex-col lg:flex-row gap-8 items-start">
+        <div className="flex-1 space-y-6">
+          <div className="space-y-2">
+            <motion.div 
+              initial={{ x: -20, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              className="flex items-center gap-2 text-indigo-600 font-bold text-xs uppercase tracking-widest"
+            >
+              <Sparkles className="w-4 h-4" />
+              Welcome back, {profile.name}
+            </motion.div>
+            <h1 className="text-4xl lg:text-6xl font-black text-slate-900 tracking-tight leading-none">
+              The Future of <span className="text-indigo-600">Research</span> is Here.
+            </h1>
           </div>
           
-          <h1 className="text-4xl font-bold text-slate-900 tracking-tight">
-            Welcome back, <span className="text-indigo-600">Scholar</span>
-          </h1>
-          
-          <p className="text-slate-500 font-medium leading-relaxed">
-            Your research workspace is optimized and ready. You have <span className="text-slate-900 font-bold">4 new citations</span> and <span className="text-slate-900 font-bold">2 pending reviews</span> this week.
-          </p>
-
-          <div className="flex items-center gap-4 pt-4">
-            <Link href="/search" className="px-6 py-3 premium-gradient text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
-              Start Research
-              <ArrowUpRight className="w-4 h-4" />
+          <div className="flex flex-wrap gap-4">
+            <Link href="/search" className="px-8 py-4 premium-gradient text-white rounded-2xl font-bold text-sm shadow-xl shadow-indigo-500/20 hover:scale-105 transition-all flex items-center gap-2">
+              <Search className="w-5 h-5" />
+              Deep Search
             </Link>
-            <button className="px-6 py-3 bg-slate-100 text-slate-700 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-200 transition-all">
-              View Analytics
-            </button>
+            <Link href="/writer" className="px-8 py-4 bg-white text-slate-900 border border-slate-200 rounded-2xl font-bold text-sm hover:bg-slate-50 transition-all flex items-center gap-2">
+              <PenTool className="w-5 h-5 text-indigo-600" />
+              AI Writer
+            </Link>
           </div>
         </div>
 
-        {/* Abstract Decoration */}
-        <div className="absolute right-0 top-0 w-1/2 h-full opacity-10 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-600 rounded-full blur-[120px]" />
-        </div>
-
-        <div className="hidden lg:block relative z-10 w-72 h-72">
-          <div className="absolute inset-0 bg-indigo-50 rounded-[40px] rotate-6" />
-          <div className="absolute inset-0 bg-white border border-slate-100 rounded-[40px] shadow-2xl flex items-center justify-center">
-            <BookOpen className="w-32 h-32 text-indigo-600/20" />
+        <div className="w-full lg:w-96 glass-panel p-8 space-y-6 bg-slate-900 text-white border-none shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-8 opacity-10">
+            <TrendingUp className="w-32 h-32" />
+          </div>
+          <div className="space-y-4 relative z-10">
+            <div className="flex items-center gap-2 text-indigo-400 text-[10px] font-black uppercase tracking-widest">
+              <Zap className="w-4 h-4" />
+              Daily Research Brief
+            </div>
+            <p className="text-lg font-bold leading-snug">
+              {dailyTip}
+            </p>
+            <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+              <span className="text-[10px] text-slate-400 font-medium">Updated 5m ago</span>
+              <button className="text-[10px] text-indigo-400 font-bold uppercase hover:underline">Full Analysis</button>
+            </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
-          <motion.div
+          <motion.div 
             key={stat.label}
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.2 + i * 0.1 }}
-            className="glass-card p-6 flex items-center justify-between"
+            transition={{ delay: i * 0.1 }}
+            className="glass-panel p-6 rounded-3xl hover:border-indigo-200 transition-all group"
           >
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-2 bg-slate-50 rounded-xl group-hover:bg-indigo-50 transition-all">
+                <stat.icon className="w-5 h-5 text-slate-400 group-hover:text-indigo-600" />
+              </div>
+              <span className="text-[10px] font-bold text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg">
+                {stat.growth}
+              </span>
+            </div>
             <div>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{stat.label}</p>
-              <h3 className="text-2xl font-bold text-slate-900">{stat.value}</h3>
-              <div className="flex items-center gap-1 mt-1 text-emerald-600">
-                <ArrowUpRight className="w-3 h-3" />
-                <span className="text-[10px] font-bold">{stat.growth} this month</span>
-              </div>
-            </div>
-            <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center">
-              <stat.icon className="w-6 h-6 text-slate-400" />
+              <h3 className="text-3xl font-black text-slate-900">{stat.value}</h3>
             </div>
           </motion.div>
         ))}
       </div>
 
+      {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Action Grid */}
+        {/* Module Hub */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between px-2">
-            <h2 className="text-xl font-bold text-slate-900">Quick Actions</h2>
-            <button className="text-xs font-bold text-indigo-600 hover:underline uppercase tracking-widest">View All Tools</button>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-slate-900">Module Hub</h2>
+            <button className="text-xs font-bold text-indigo-600 hover:underline">View All Tools</button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {actionCards.map((card, i) => (
-              <Link href={card.href} key={card.title}>
-                <motion.div
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.5 + i * 0.1 }}
-                  whileHover={{ y: -4 }}
-                  className="glass-card p-6 group cursor-pointer h-full flex flex-col justify-between"
+              <Link key={card.title} href={card.href}>
+                <motion.div 
+                  whileHover={{ y: -5 }}
+                  className="p-6 bg-white border border-slate-100 rounded-[2rem] hover:shadow-xl transition-all flex items-start gap-5 group"
                 >
-                  <div>
-                    <div className={`w-12 h-12 rounded-2xl ${card.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform mb-6`}>
-                      <card.icon className="w-6 h-6 text-white" />
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-900 mb-2">{card.title}</h3>
-                    <p className="text-sm text-slate-500 font-medium leading-relaxed">{card.desc}</p>
+                  <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center text-white shadow-lg shrink-0", card.color)}>
+                    <card.icon className="w-6 h-6" />
                   </div>
-                  <div className="flex items-center gap-2 text-indigo-600 opacity-0 group-hover:opacity-100 transition-all mt-6">
-                    <span className="text-xs font-bold uppercase tracking-widest">Launch Tool</span>
-                    <ArrowUpRight className="w-4 h-4" />
+                  <div className="space-y-1">
+                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{card.title}</h3>
+                    <p className="text-sm text-slate-500 font-medium line-clamp-1">{card.desc}</p>
                   </div>
                 </motion.div>
               </Link>
@@ -150,45 +187,65 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Recent Activity */}
+        {/* Sidebar Activity */}
         <div className="space-y-6">
-          <div className="flex items-center justify-between px-2">
-            <h2 className="text-xl font-bold text-slate-900">Recent Activity</h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-slate-900">Live Activity</h2>
+            <Clock className="w-5 h-5 text-slate-300" />
           </div>
-          <div className="glass-card p-6 flex flex-col gap-6">
-            {recentActivity.map((activity, i) => (
-              <motion.div 
-                key={activity.id}
-                initial={{ x: 20, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: 0.6 + i * 0.1 }}
-                className="flex gap-4 group"
-              >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                  activity.status === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'
-                }`}>
-                  <activity.icon className="w-5 h-5" />
+          <div className="space-y-4">
+            {recentActivity.map((item, i) => (
+              <div key={item.id} className="flex gap-4 p-4 bg-white border border-slate-100 rounded-2xl">
+                <div className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+                  item.status === 'success' ? 'bg-emerald-50 text-emerald-500' : 'bg-rose-50 text-rose-500'
+                )}>
+                  <item.icon className="w-5 h-5" />
                 </div>
-                <div className="space-y-1 pb-4 border-b border-slate-100 w-full group-last:border-0 group-last:pb-0">
+                <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-slate-900">{activity.action}</h4>
-                    <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {activity.time}
-                    </span>
+                    <h4 className="text-xs font-bold text-slate-900">{item.action}</h4>
+                    <span className="text-[10px] text-slate-400">{item.time}</span>
                   </div>
-                  <p className="text-xs text-slate-500 font-medium line-clamp-1">{activity.detail}</p>
+                  <p className="text-xs text-slate-500 font-medium line-clamp-1">{item.detail}</p>
                 </div>
-              </motion.div>
+              </div>
             ))}
-            
-            <button className="w-full py-3 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-slate-100 transition-all mt-4">
-              View All Activity
-            </button>
+          </div>
+          
+          <div className="p-8 bg-indigo-50 rounded-[2rem] space-y-4 border border-indigo-100 relative overflow-hidden">
+            <div className="relative z-10 space-y-4">
+              <h3 className="text-lg font-bold text-indigo-900">Research Progress</h3>
+              <p className="text-xs text-indigo-600 font-medium">You are in the top 5% of active researchers this week. Keep going!</p>
+              <div className="h-2 bg-indigo-200 rounded-full overflow-hidden">
+                <motion.div 
+                  initial={{ width: 0 }}
+                  animate={{ width: "75%" }}
+                  transition={{ duration: 1.5 }}
+                  className="h-full bg-indigo-600" 
+                />
+              </div>
+              <div className="flex justify-between text-[10px] font-bold text-indigo-400 uppercase tracking-widest">
+                <span>Phase: Analysis</span>
+                <span>75%</span>
+              </div>
+            </div>
+            <Sparkles className="absolute -bottom-4 -right-4 w-24 h-24 text-indigo-200/50" />
           </div>
         </div>
+      </div>
+      
+      {/* Visualizer Showcase */}
+      <div className="pt-10">
+        <div className="flex items-center justify-between mb-8">
+           <div>
+              <h2 className="text-3xl font-bold text-slate-900">Scientific Discovery</h2>
+              <p className="text-slate-500 font-medium">Visualizing global research trends in real-time.</p>
+           </div>
+           <button className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold uppercase tracking-widest">Open Visualizer</button>
+        </div>
+        <ScientificDiscovery />
       </div>
     </div>
   );
 }
-

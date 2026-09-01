@@ -26,6 +26,18 @@ body {
   color: var(--foreground);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 3D Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
 }
 
 /* Glassmorphism Utilities */
@@ -77,5 +89,54 @@ body {
   background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
   z-index: -1;
   pointer-events: none;
+}
+
+/* Mobile Responsive Fixes */
+@media (max-width: 1024px) {
+  .flex.h-screen {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  
+  .flex-1.overflow-y-auto {
+    height: 100%;
+  }
+
+  .p-8 {
+    padding: 1.25rem !important;
+  }
+
+  /* Prevent stacking of the 3-column layout at the CSS level, 
+     we will handle visibility via React state in LayoutWrapper */
+  aside.w-64, .w-\[380px\] {
+    display: none;
+  }
+}
+
+/* Drawer Animation Classes */
+.drawer-transition {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-width: 640px) {
+  .p-8 {
+    padding: 1rem !important;
+  }
+}
+
+@media (max-width: 640px) {
+  h1 {
+    font-size: 1.5rem !important;
+  }
+  
+  .glass-panel {
+    padding: 1rem !important;
+    border-radius: 1.5rem !important;
+  }
+
+  .premium-gradient {
+    border-radius: 1rem !important;
+  }
 }
 

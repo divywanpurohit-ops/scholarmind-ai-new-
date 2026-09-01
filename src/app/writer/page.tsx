@@ -30,9 +30,15 @@ export default function AIWriter() {
     setActiveTool(tool);
 
     try {
+      const savedKeys = JSON.parse(localStorage.getItem("scholarmind_api_keys") || "{}");
+      const userKey = savedKeys.gemini;
+
       const response = await fetch("/api/writer", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "x-api-key": userKey || ""
+        },
         body: JSON.stringify({ text: inputText, tool }),
       });
 
@@ -58,14 +64,14 @@ export default function AIWriter() {
   return (
     <div className="space-y-8 p-6 max-w-[1600px] mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 premium-gradient rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
             <PenTool className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Academic AI Writer & Humanizer</h1>
-            <p className="text-sm text-slate-500 font-medium">Professional scholarly editor with no word limits and advanced paraphrasing logic.</p>
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">AI Writer & Humanizer</h1>
+            <p className="text-sm text-slate-500 font-medium">Professional scholarly editor with advanced paraphrasing logic.</p>
           </div>
         </div>
       </div>
@@ -73,11 +79,11 @@ export default function AIWriter() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Input Area */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="glass-panel flex flex-col min-h-[650px] shadow-2xl">
+          <div className="glass-panel flex flex-col min-h-[500px] md:min-h-[650px] shadow-2xl">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 rounded-t-[2.5rem]">
-              <div className="flex items-center gap-6 px-4">
-                <button className="text-xs font-black text-slate-900 border-b-2 border-indigo-600 pb-1 uppercase tracking-widest">Scholar Editor</button>
-                <button className="text-xs font-bold text-slate-400 hover:text-slate-600 pb-1 transition-all uppercase tracking-widest">Outline Mode</button>
+              <div className="flex items-center gap-4 md:gap-6 px-2 md:px-4">
+                <button className="text-[10px] md:text-xs font-black text-slate-900 border-b-2 border-indigo-600 pb-1 uppercase tracking-widest">Scholar Editor</button>
+                <button className="text-[10px] md:text-xs font-bold text-slate-400 hover:text-slate-600 pb-1 transition-all uppercase tracking-widest">Outline</button>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => setInputText("")} className="p-2 text-slate-400 hover:text-rose-500 transition-all" title="Clear Editor"><Trash2 className="w-4 h-4" /></button>
@@ -86,38 +92,38 @@ export default function AIWriter() {
             <textarea 
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Paste your research manuscript or notes here for professional transformation..."
-              className="flex-1 p-10 bg-transparent resize-none focus:outline-none text-slate-700 font-medium leading-relaxed text-xl placeholder:text-slate-300"
+              placeholder="Paste your manuscript here..."
+              className="flex-1 p-6 md:p-10 bg-transparent resize-none focus:outline-none text-slate-700 font-medium leading-relaxed text-base md:text-xl placeholder:text-slate-300"
             />
-            <div className="p-6 border-t border-slate-100 flex items-center justify-between bg-white rounded-b-[2.5rem]">
-              <div className="flex items-center gap-6">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Word Count</span>
+            <div className="p-4 md:p-6 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between bg-white rounded-b-[2.5rem] gap-4">
+              <div className="flex items-center gap-6 w-full md:w-auto justify-center md:justify-start">
+                <div className="flex flex-col items-center md:items-start">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Words</span>
                   <span className="text-sm font-bold text-slate-900">{inputText.split(/\s+/).filter(Boolean).length}</span>
                 </div>
                 <div className="w-px h-6 bg-slate-100" />
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Characters</span>
+                <div className="flex flex-col items-center md:items-start">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Chars</span>
                   <span className="text-sm font-bold text-slate-900">{inputText.length}</span>
                 </div>
               </div>
               
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 w-full md:w-auto">
                 <button 
                   onClick={() => handleProcess("paraphrase")}
                   disabled={isProcessing || !inputText}
-                  className="flex items-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-slate-200 transition-all disabled:opacity-50"
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-slate-100 text-slate-700 rounded-2xl text-[10px] font-bold uppercase tracking-widest hover:bg-slate-200 transition-all disabled:opacity-50"
                 >
                   <RefreshCcw className={`w-3.5 h-3.5 ${isProcessing && activeTool === 'paraphrase' ? 'animate-spin' : ''}`} />
-                  Paraphrase Pro
+                  Paraphrase
                 </button>
                 <button 
                   onClick={() => handleProcess("draft")}
                   disabled={isProcessing || !inputText}
-                  className="flex items-center gap-2 px-8 py-3 premium-gradient text-white rounded-2xl text-[10px] font-bold uppercase tracking-widest shadow-xl shadow-indigo-500/20 hover:scale-105 transition-all disabled:opacity-50"
+                  className="flex-1 md:flex-none flex items-center justify-center gap-2 px-8 py-3 premium-gradient text-white rounded-2xl text-[10px] font-bold uppercase tracking-widest shadow-xl shadow-indigo-500/20 hover:scale-105 transition-all disabled:opacity-50"
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isProcessing && activeTool === 'draft' ? 'animate-spin' : ''}`} />
-                  Generate Draft
+                  Generate
                 </button>
               </div>
             </div>

@@ -11,7 +11,9 @@ import {
   Lightbulb,
   Zap,
   Loader2,
-  Trash2
+  Trash2,
+  X,
+  Wand2
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -21,7 +23,7 @@ interface Message {
   content: string;
 }
 
-export default function AICopilot() {
+export default function AICopilot({ onClose }: { onClose?: () => void }) {
   const [messages, setMessages] = useState<Message[]>([
     { role: "assistant", content: "👋 नमस्ते! मैं ScholarMind AI Research Copilot हूँ। आप मुझसे कुछ भी पूछ सकते हैं — research, poetry, coding, thoughts, कुछ भी! मैं Gemini AI से powered हूँ।" }
   ]);
@@ -84,7 +86,7 @@ export default function AICopilot() {
   };
 
   return (
-    <div className="w-[380px] h-screen bg-white border-l border-slate-200 flex flex-col relative overflow-hidden shadow-2xl">
+    <div className="w-full lg:w-[380px] h-screen bg-white border-l border-slate-200 flex flex-col relative overflow-hidden shadow-2xl">
       {/* Header */}
       <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white/80 backdrop-blur-md sticky top-0 z-10">
         <div className="flex items-center gap-3">
@@ -99,9 +101,16 @@ export default function AICopilot() {
             </div>
           </div>
         </div>
-        <button onClick={clearChat} className="p-2 text-slate-400 hover:text-rose-500 transition-all" title="Clear Chat">
-          <Trash2 className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={clearChat} className="p-2 text-slate-400 hover:text-rose-500 transition-all" title="Clear Chat">
+            <Trash2 className="w-4 h-4" />
+          </button>
+          {onClose && (
+            <button onClick={onClose} className="lg:hidden p-2 text-slate-400 hover:text-slate-900 transition-all">
+              <X className="w-6 h-6" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Messages */}
@@ -146,8 +155,9 @@ export default function AICopilot() {
         <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">Smart Actions</p>
         <div className="flex flex-col gap-2">
           {[
+            { label: "Humanize my research text", icon: Wand2 },
             { label: "Explain a concept to me", icon: Lightbulb },
-            { label: "Write me a poem", icon: Sparkles },
+            { label: "Write me a research summary", icon: Sparkles },
             { label: "Find research papers on AI", icon: Search }
           ].map((action) => (
             <button 

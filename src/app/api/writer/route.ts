@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(req: NextRequest) {
   try {
     const { text, tool } = await req.json();
+    const userKey = req.headers.get("x-api-key");
+    const apiKey = (userKey && userKey !== "undefined" && userKey !== "null") ? userKey : process.env.GEMINI_API_KEY;
 
-    const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json({ error: "Gemini API key not configured" }, { status: 500 });
+    if (!apiKey || apiKey === "YOUR_API_KEY_HERE") {
+      return NextResponse.json({ error: "Gemini API key not configured. Please go to Settings and enter a valid key." }, { status: 401 });
     }
 
     let prompt = "";
@@ -36,17 +37,22 @@ export async function POST(req: NextRequest) {
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 4096, // High limit for "unlimited" feel
+            maxOutputTokens: 4096, 
           },
         }),
       }
     );
 
+    if (!response.ok) {
+      const errorData = await response.json();
+      return NextResponse.json({ error: errorData.error?.message || "Gemini API error" }, { status: response.status });
+    }
+
     const data = await response.json();
     const result = data.candidates?.[0]?.content?.parts?.[0]?.text || "Failed to process.";
 
     return NextResponse.json({ result });
-  } catch (error) {
-    return NextResponse.json({ error: "Processing failed." }, { status: 500 });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Processing failed." }, { status: 500 });
   }
 }

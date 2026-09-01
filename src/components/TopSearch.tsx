@@ -16,7 +16,7 @@ export default function TopSearch() {
   };
 
   return (
-    <header className="h-20 border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-40 px-8 flex items-center justify-between">
+    <header className="h-20 border-b border-slate-200 bg-white/80 backdrop-blur-md sticky top-0 z-40 px-8 hidden lg:flex items-center justify-between">
       <div className="flex-1 max-w-2xl">
         <form onSubmit={handleSearch} className="relative group">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />

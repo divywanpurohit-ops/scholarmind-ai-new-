@@ -19,7 +19,9 @@ import {
   Bookmark, 
   Settings,
   Sparkles,
-  Zap
+  Zap,
+  X,
+  Wand2
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,6 +32,7 @@ const menuItems = [
   { icon: Search, label: "Academic Search", href: "/search" },
   { icon: Library, label: "My Library", href: "/library" },
   { icon: FileText, label: "Literature Review", href: "/review" },
+  { icon: Wand2, label: "AI Humanizer Pro", href: "/humanizer", isNew: true },
   { icon: Languages, label: "Translator Pro", href: "/translator" },
   { icon: Presentation, label: "PPT Studio", href: "/ppt" },
   { icon: Video, label: "Video Studio", href: "/video" },
@@ -38,7 +41,7 @@ const menuItems = [
   { icon: Quote, label: "Citation Generator", href: "/citation" },
   { icon: Bot, label: "RAG Copilot", href: "/copilot" },
   { icon: BarChart3, label: "Visualizer", href: "/visualizer" },
-  { icon: Database, label: "Data Analyzer", href: "/data" },
+  { icon: Database, label: "Data Analyzer", href: "/data-lab" },
 ];
 
 const workspaceItems = [
@@ -48,19 +51,26 @@ const workspaceItems = [
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <div className="w-[280px] h-screen dark-sidebar-gradient flex flex-col p-4 border-r border-white/5 overflow-hidden">
+    <div className="w-[280px] h-screen dark-sidebar-gradient flex flex-col p-4 border-r border-white/5 overflow-hidden relative">
       {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-8 mb-4">
-        <div className="w-10 h-10 premium-gradient rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
-          <Sparkles className="w-6 h-6 text-white" />
+      <div className="flex items-center justify-between px-4 py-8 mb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 premium-gradient rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+            <Sparkles className="w-6 h-6 text-white" />
+          </div>
+          <span className="text-xl font-bold text-white tracking-tight">
+            ScholarMind <span className="text-indigo-400">AI</span>
+          </span>
         </div>
-        <span className="text-xl font-bold text-white tracking-tight">
-          ScholarMind <span className="text-indigo-400">AI</span>
-        </span>
+        {onClose && (
+          <button onClick={onClose} className="lg:hidden p-2 text-slate-400 hover:text-white transition-colors">
+            <X className="w-6 h-6" />
+          </button>
+        )}
       </div>
 
       {/* Main Menu */}
@@ -82,7 +92,12 @@ export default function Sidebar() {
                 "w-5 h-5 transition-transform group-hover:scale-110",
                 pathname === item.href ? "text-indigo-400" : "text-slate-500"
               )} />
-              <span className="text-sm font-medium">{item.label}</span>
+              <span className="text-sm font-medium flex-1">{item.label}</span>
+              {(item as any).isNew && (
+                <span className="px-1.5 py-0.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-black uppercase tracking-wider rounded-md shadow-sm">
+                  NEW
+                </span>
+              )}
             </Link>
           ))}
         </nav>

@@ -27,34 +27,55 @@ export default function PPTStudio() {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [generatedDecks, setGeneratedDecks] = useState(false);
 
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem("scholarmind_ppt_slides") || "[]");
+    if (saved.length > 0) setSlides(saved);
+  }, []);
+
   const handleAddSlide = async () => {
     if (!currentPrompt) return;
     setIsGenerating(true);
     
     try {
-      // In a real app, we'd call Gemini here to get slide content for this specific prompt
-      const response = await fetch("/api/summarize", { // Reusing summarize for a quick mock or dedicated endpoint
+      const savedKeys = JSON.parse(localStorage.getItem("scholarmind_api_keys") || "{}");
+      const userKey = savedKeys.gemini;
+
+      const response = await fetch("/api/writer", { 
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: `Generate a slide title and 3 bullet points for this topic: ${currentPrompt}` }),
+        headers: { 
+          "Content-Type": "application/json",
+          "x-api-key": userKey || ""
+        },
+        body: JSON.stringify({ 
+          text: `Generate a concise slide title and 3 precise academic bullet points for a presentation on this topic: ${currentPrompt}. Format strictly as JSON with "title" (string) and "bullets" (array of strings).` 
+        }),
       });
       const data = await response.json();
       
+      const cleanedResult = data.result.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(cleanedResult);
+      
       const newSlide = {
         prompt: currentPrompt,
-        title: currentPrompt.length > 30 ? currentPrompt.substring(0, 30) + "..." : currentPrompt,
-        bullets: [
-          "Key insight derived from prompt analysis.",
-          "Supporting evidence and theoretical framework.",
-          "Practical implications and future directions."
-        ]
+        title: parsed.title || currentPrompt,
+        bullets: parsed.bullets || ["Point 1", "Point 2", "Point 3"]
       };
       
-      setSlides([...slides, newSlide]);
+      const updated = [...slides, newSlide];
+      setSlides(updated);
+      localStorage.setItem("scholarmind_ppt_slides", JSON.stringify(updated));
       setActiveSlideIndex(slides.length);
       setCurrentPrompt("");
     } catch (error) {
       console.error("Failed to add slide:", error);
+      const fallbackSlide = {
+        prompt: currentPrompt,
+        title: currentPrompt.substring(0, 30),
+        bullets: ["Point 1: Key insight", "Point 2: Analysis", "Point 3: Conclusion"]
+      };
+      const updated = [...slides, fallbackSlide];
+      setSlides(updated);
+      localStorage.setItem("scholarmind_ppt_slides", JSON.stringify(updated));
     } finally {
       setIsGenerating(false);
     }
@@ -92,20 +113,20 @@ export default function PPTStudio() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
             <Presentation className="w-6 h-6 text-white" />
           </div>
           <div>
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">PPT Studio</h1>
-            <p className="text-sm text-slate-500 font-medium">Build professional academic presentations step-by-step.</p>
+            <p className="text-sm text-slate-500 font-medium">Build academic presentations step-by-step.</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full md:w-auto">
           <button 
             onClick={() => {setSlides([]); setGeneratedDecks(false);}}
-            className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-50 transition-all"
+            className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-600 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-50 transition-all"
           >
             <Plus className="w-4 h-4" />
             New Presentation
@@ -226,7 +247,7 @@ export default function PPTStudio() {
                 <span className="px-2 py-0.5 bg-orange-100 text-orange-600 rounded text-[10px] font-bold">PRO</span>
               </div>
             </div>
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-4">
               <textarea 
                 value={currentPrompt}
                 onChange={(e) => setCurrentPrompt(e.target.value)}
@@ -236,7 +257,7 @@ export default function PPTStudio() {
               <button 
                 onClick={handleAddSlide}
                 disabled={!currentPrompt || isGenerating}
-                className="px-6 bg-orange-500 text-white rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-orange-500/20 disabled:opacity-50"
+                className="w-full sm:w-auto px-6 py-4 bg-orange-500 text-white rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-orange-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 disabled:opacity-50"
               >
                 {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 Add Slide
@@ -285,10 +306,29 @@ export default function PPTStudio() {
             </button>
 
             {generatedDecks && (
-              <button className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center justify-center gap-2 animate-in slide-in-from-bottom-2">
-                <Download className="w-4 h-4" />
-                Download Files
-              </button>
+              <div className="space-y-3 animate-in slide-in-from-bottom-2">
+                <button 
+                  onClick={() => alert("Downloading PowerPoint presentation...")}
+                  className="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Download PPTX
+                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button 
+                    onClick={() => window.open(`https://wa.me/?text=Check out my ScholarMind presentation: ${window.location.href}`, '_blank')}
+                    className="flex-1 py-3 bg-emerald-50 text-emerald-600 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-emerald-100 transition-all flex items-center justify-center gap-2"
+                  >
+                    WhatsApp
+                  </button>
+                  <button 
+                    onClick={() => window.open(`https://t.me/share/url?url=${window.location.href}&text=Check out my ScholarMind presentation`, '_blank')}
+                    className="flex-1 py-3 bg-sky-50 text-sky-600 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-sky-100 transition-all flex items-center justify-center gap-2"
+                  >
+                    Telegram
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>

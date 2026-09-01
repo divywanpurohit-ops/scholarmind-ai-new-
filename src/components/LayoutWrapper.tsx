@@ -6,12 +6,22 @@ import TopSearch from "@/components/TopSearch";
 import AICopilot from "@/components/AICopilot";
 import BottomDock from "@/components/BottomDock";
 import SplashScreen from "@/components/SplashScreen";
+import { Mic, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [showSplash, setShowSplash] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const pathname = usePathname();
+
+  // Close drawers on route change
+  useEffect(() => {
+    setIsSidebarOpen(false);
+    setIsCopilotOpen(false);
+  }, [pathname]);
 
   const isAuthPage = pathname === "/login" || pathname === "/register";
 
@@ -30,22 +40,82 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1 }}
-            className="flex h-screen bg-slate-50 overflow-hidden"
+            className="flex h-screen bg-slate-50 overflow-hidden relative"
           >
-            {/* Column 1: Sidebar */}
-            <Sidebar />
+            {/* Mobile Nav Overlay */}
+            <AnimatePresence>
+              {(isSidebarOpen || isCopilotOpen) && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => { setIsSidebarOpen(false); setIsCopilotOpen(false); }}
+                  className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] lg:hidden"
+                />
+              )}
+            </AnimatePresence>
+
+            {/* Column 1: Sidebar (Drawer on Mobile) */}
+            <div className={cn(
+              "fixed inset-y-0 left-0 z-[70] transform transition-transform duration-300 lg:relative lg:translate-x-0 lg:z-0 flex flex-col h-full",
+              isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            )}>
+              <Sidebar onClose={() => setIsSidebarOpen(false)} />
+              <div className="p-4 bg-slate-900 border-t border-white/5">
+                <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest text-center">
+                  © 2026 ScholarMind AI<br/>All Rights Reserved to Kailash Chandra
+                </p>
+              </div>
+            </div>
 
             {/* Column 2: Main Content */}
             <div className="flex-1 flex flex-col min-w-0 relative h-full">
+              {/* Mobile Top Bar */}
+              <div className="lg:hidden flex items-center justify-between p-4 bg-white border-b border-slate-200 z-50">
+                <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-slate-600">
+                  <div className="w-6 h-5 flex flex-col justify-between">
+                    <span className="w-6 h-0.5 bg-current rounded-full" />
+                    <span className="w-4 h-0.5 bg-current rounded-full" />
+                    <span className="w-6 h-0.5 bg-current rounded-full" />
+                  </div>
+                </button>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 premium-gradient rounded-lg flex items-center justify-center">
+                    <Sparkles className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="font-bold text-slate-900">ScholarMind</span>
+                </div>
+                <button onClick={() => setIsCopilotOpen(true)} className="p-2 text-indigo-600 bg-indigo-50 rounded-xl">
+                  <Mic className="w-5 h-5" />
+                </button>
+              </div>
+
               <TopSearch />
-              <main className="flex-1 overflow-y-auto custom-scrollbar p-8 pb-32">
+              <main className="flex-1 overflow-y-auto custom-scrollbar p-4 lg:p-8 pb-32">
                 {children}
               </main>
+              
+              {/* Floating Voice Command Button */}
+              <motion.button 
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => alert("Voice Command Active: Listening for research instructions...")}
+                className="absolute bottom-32 right-8 w-16 h-16 premium-gradient rounded-full flex items-center justify-center shadow-2xl shadow-indigo-500/40 z-50 group hidden lg:flex"
+              >
+                <div className="absolute inset-0 rounded-full animate-ping bg-indigo-400/20 group-hover:bg-indigo-400/40 transition-all" />
+                <Mic className="w-8 h-8 text-white relative z-10" />
+              </motion.button>
+
               <BottomDock />
             </div>
 
-            {/* Column 3: AI Copilot */}
-            <AICopilot />
+            {/* Column 3: AI Copilot (Drawer on Mobile) */}
+            <div className={cn(
+              "fixed inset-y-0 right-0 z-[70] transform transition-transform duration-300 lg:relative lg:translate-x-0 lg:z-0",
+              isCopilotOpen ? "translate-x-0" : "translate-x-full"
+            )}>
+              <AICopilot onClose={() => setIsCopilotOpen(false)} />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
