@@ -125,6 +125,11 @@ export default function HumanizerPage() {
         if (parsed.gemini) setCustomKey(parsed.gemini);
         if (parsed.customEndpoint) setCustomEndpoint(parsed.customEndpoint);
       }
+      const transferred = localStorage.getItem("scholarmind_transfer_text");
+      if (transferred) {
+        setInputText(transferred);
+        localStorage.removeItem("scholarmind_transfer_text");
+      }
       const storedHistory = localStorage.getItem("scholarmind_humanizer_history");
       if (storedHistory) {
         setHistory(JSON.parse(storedHistory));

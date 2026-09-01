@@ -199,14 +199,22 @@ export default function TranslatorPro() {
                 </div>
                 <div className="flex items-center gap-2">
                   <button 
+                    onClick={() => {
+                      if (targetText) {
+                        localStorage.setItem("scholarmind_transfer_text", targetText);
+                        window.location.href = "/humanizer";
+                      }
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 shadow-md shadow-indigo-500/20 transition-all"
+                  >
+                    <span>Send to Humanizer Pro (0% AI) →</span>
+                  </button>
+                  <button 
                     onClick={() => handleTranslate("humanize")}
-                    className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-indigo-100 transition-all"
+                    className="flex items-center gap-2 px-3 py-2 bg-indigo-50 text-indigo-600 rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-indigo-100 transition-all"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    Humanize
-                  </button>
-                  <button className="p-2 text-slate-400 hover:text-indigo-600 transition-all">
-                    <Share2 className="w-4 h-4" />
+                    Quick Polish
                   </button>
                 </div>
               </div>
