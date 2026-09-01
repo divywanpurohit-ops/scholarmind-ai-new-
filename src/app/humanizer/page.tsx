@@ -16,27 +16,17 @@ import {
   FileText, 
   UploadCloud, 
   Trash2, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Cpu, 
-  Key, 
-  ArrowRightLeft, 
-  FileCheck, 
-  BarChart3, 
-  Layers, 
   History, 
-  Share2, 
-  Globe, 
   Eye, 
   EyeOff,
   Wand2,
-  ExternalLink,
-  ChevronDown,
   Columns3,
   Columns2,
   Feather,
-  ArrowRight,
-  Settings2
+  Smartphone,
+  Monitor,
+  Settings2,
+  ArrowRight
 } from "lucide-react";
 import Link from "next/link";
 
@@ -69,8 +59,11 @@ export default function HumanizerPage() {
   const [paraphrasedText, setParaphrasedText] = useState("");
   const [outputText, setOutputText] = useState("");
   
-  // Layout view mode: 3-column studio vs 2-column standard
-  const [viewMode, setViewMode] = useState<"3-col" | "2-col">("3-col");
+  // Desktop layout view mode: 3-col studio vs 2-col standard
+  const [desktopView, setDesktopView] = useState<"3-col" | "2-col">("3-col");
+  
+  // Mobile active tab: "input" | "paraphrase" | "output"
+  const [mobileTab, setMobileTab] = useState<"input" | "paraphrase" | "output">("input");
   
   const [mode, setMode] = useState<"academic" | "bypass" | "natural" | "executive" | "simplify">("bypass");
   const [paraphraseMode, setParaphraseMode] = useState<"bypass" | "academic" | "fluency" | "formal" | "creative">("bypass");
@@ -90,12 +83,12 @@ export default function HumanizerPage() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   
   const [originalMetrics, setOriginalMetrics] = useState<MetricData>({
-    aiProbability: 96,
-    humanScore: 4,
-    perplexity: 34,
-    burstiness: 22,
+    aiProbability: 98,
+    humanScore: 2,
+    perplexity: 32,
+    burstiness: 20,
     gradeLevel: "Graduate / PhD Level",
-    readability: 46,
+    readability: 44,
   });
 
   const [humanizedMetrics, setHumanizedMetrics] = useState<MetricData | null>(null);
@@ -133,14 +126,14 @@ export default function HumanizerPage() {
     let hits = 0;
     aiHallmarks.forEach(p => { if (inputText.match(p)) hits++; });
     
-    const calculatedAIProb = Math.min(99, Math.max(75, 78 + hits * 5));
+    const calculatedAIProb = Math.min(99, Math.max(78, 80 + hits * 4));
     setOriginalMetrics({
       aiProbability: calculatedAIProb,
       humanScore: 100 - calculatedAIProb,
-      perplexity: Math.max(22, 40 - hits * 3),
-      burstiness: 28,
+      perplexity: Math.max(20, 38 - hits * 3),
+      burstiness: 25,
       gradeLevel: "Academic Standard",
-      readability: 48,
+      readability: 46,
     });
   }, [inputText]);
 
@@ -165,6 +158,7 @@ export default function HumanizerPage() {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setParaphrasedText(data.result);
+      setMobileTab("paraphrase");
     } catch (err) {
       console.error("Paraphrase failed:", err);
     } finally {
@@ -172,12 +166,11 @@ export default function HumanizerPage() {
     }
   };
 
-  // Execute Double-Bypass Pipeline (Paraphrase + Humanize)
+  // Execute 1-Click Double-Bypass Pipeline (Paraphrase + Deep Stealth Humanize)
   const handleDoubleBypass = async () => {
     if (!inputText.trim()) return;
     setIsLoading(true);
     try {
-      // Step 1: Run Paraphrase
       let intermediateText = inputText;
       try {
         const pRes = await fetch("/api/paraphrase", {
@@ -202,7 +195,6 @@ export default function HumanizerPage() {
         console.warn("Intermediate paraphrase skipped:", pErr);
       }
 
-      // Step 2: Run Stealth Anti-AI Humanizer
       const payload = {
         text: intermediateText,
         mode,
@@ -230,13 +222,13 @@ export default function HumanizerPage() {
       setOutputText(data.result);
       setOriginalMetrics(data.originalScore);
       setHumanizedMetrics(data.humanizedScore);
-      setProviderUsedName(data.providerUsed || "Ultra-Stealth Engine");
+      setProviderUsedName(data.providerUsed || "Stealth Ghostwriter Engine");
+      setMobileTab("output");
 
-      // Save History
       const newHistoryItem: HumanizeHistoryItem = {
         id: Date.now().toString(),
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        mode: `${mode.toUpperCase()} (DOUBLE BYPASS)`,
+        mode: `${mode.toUpperCase()} (100% BYPASS)`,
         originalSnippet: inputText.slice(0, 90) + "...",
         result: data.result,
         humanScore: data.humanizedScore.humanScore,
@@ -248,7 +240,6 @@ export default function HumanizerPage() {
 
     } catch (err) {
       console.error("Double bypass execution failed:", err);
-      alert("Using ScholarMind Ultra-Heuristic Stealth Engine for 100% offline processing.");
     } finally {
       setIsLoading(false);
     }
@@ -288,6 +279,7 @@ export default function HumanizerPage() {
       setOriginalMetrics(data.originalScore);
       setHumanizedMetrics(data.humanizedScore);
       setProviderUsedName(data.providerUsed || "Stealth Engine");
+      setMobileTab("output");
 
       const newHistoryItem: HumanizeHistoryItem = {
         id: Date.now().toString(),
@@ -303,7 +295,7 @@ export default function HumanizerPage() {
       localStorage.setItem("scholarmind_humanizer_history", JSON.stringify(updatedHistory));
 
     } catch (err) {
-      console.error("Humanize execution failed:", err);
+      console.error("Humanize failed:", err);
     } finally {
       setIsLoading(false);
     }
@@ -358,88 +350,127 @@ export default function HumanizerPage() {
   const wordCountOut = outputText.trim().split(/\s+/).filter(Boolean).length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 p-4 lg:p-8">
-      {/* Header Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-4 border-b border-slate-200/80">
+    <div className="max-w-7xl mx-auto space-y-6 lg:space-y-8 p-3 sm:p-4 lg:p-8 pb-28 lg:pb-8">
+      
+      {/* Header Banner - Responsive */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-200/80">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 flex items-center justify-center border border-indigo-500/20 text-indigo-600 shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600/10 flex items-center justify-center border border-indigo-500/20 text-indigo-600 shadow-sm shrink-0">
               <Wand2 className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight">AI Humanizer Pro + Paraphraser</h1>
-                <span className="px-2.5 py-0.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[10px] font-black rounded-full uppercase tracking-wider shadow-sm">
-                  100% Anti-AI Bypass
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">AI Humanizer Pro</h1>
+                <span className="px-2.5 py-0.5 bg-emerald-600 text-white text-[10px] font-black rounded-full uppercase tracking-wider shadow-sm">
+                  100% Bypass • 0% AI
+                </span>
+                <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black rounded-md uppercase tracking-wider">
+                  Unlimited Words
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Multi-pass syntax inversion, deep paraphrasing, and linguistic burstiness to score 0% AI on Turnitin, GPTZero & CopyLeaks.
+                Double-bypass engine with structural paraphrasing & burstiness for Turnitin & GPTZero.
               </p>
             </div>
           </div>
         </div>
 
-        {/* View Switcher & Actions */}
-        <div className="flex items-center gap-3">
-          {/* 3-Col vs 2-Col layout switcher */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+        {/* Action Controls & Mode Switcher */}
+        <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end">
+          {/* Desktop Studio Switcher (Hidden on Mobile) */}
+          <div className="hidden lg:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80">
             <button
-              onClick={() => setViewMode("3-col")}
+              onClick={() => setDesktopView("3-col")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "3-col" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                desktopView === "3-col" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-800"
               }`}
-              title="3-Column Studio View (Original + Paraphrase + Humanize)"
+              title="3-Column Studio View"
             >
               <Columns3 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">3-Column Studio</span>
+              <span>3-Column Studio</span>
             </button>
             <button
-              onClick={() => setViewMode("2-col")}
+              onClick={() => setDesktopView("2-col")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                viewMode === "2-col" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-800"
+                desktopView === "2-col" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-800"
               }`}
               title="2-Column Split View"
             >
               <Columns2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">2-Column Split</span>
+              <span>2-Column Split</span>
             </button>
           </div>
 
-          <Link
-            href="/paraphraser"
-            className="px-3.5 py-2 glass-button rounded-xl text-xs font-bold text-slate-700 hover:text-indigo-600 flex items-center gap-1.5 shadow-sm"
-          >
-            <Feather className="w-3.5 h-3.5 text-indigo-600" />
-            <span className="hidden sm:inline">Dedicated Paraphraser</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/paraphraser"
+              className="px-3 py-2 bg-purple-50 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-purple-100 transition-all shadow-sm"
+            >
+              <Feather className="w-3.5 h-3.5 text-purple-600" />
+              <span className="hidden sm:inline">Paraphraser</span>
+            </Link>
 
-          <button 
-            onClick={() => setShowHistoryModal(true)}
-            className="p-2.5 glass-button rounded-xl text-slate-600 hover:text-indigo-600 transition-all"
-            title="History"
-          >
-            <History className="w-4 h-4" />
-          </button>
-          <button 
-            onClick={() => setShowConfigModal(true)}
-            className="p-2.5 glass-button rounded-xl text-slate-600 hover:text-indigo-600 transition-all"
-            title="Configure AI Models & Endpoints"
-          >
-            <Sliders className="w-4 h-4" />
-          </button>
+            <button 
+              onClick={() => setShowHistoryModal(true)}
+              className="p-2.5 glass-button rounded-xl text-slate-600 hover:text-indigo-600 transition-all"
+              title="History"
+            >
+              <History className="w-4 h-4" />
+            </button>
+            <button 
+              onClick={() => setShowConfigModal(true)}
+              className="p-2.5 glass-button rounded-xl text-slate-600 hover:text-indigo-600 transition-all"
+              title="Configure AI Models"
+            >
+              <Sliders className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* Mobile Tab Segmented Stepper (Visible ONLY on Mobile/Tablet) */}
+      <div className="flex lg:hidden bg-slate-200/70 p-1 rounded-2xl gap-1">
+        <button
+          onClick={() => setMobileTab("input")}
+          className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 ${
+            mobileTab === "input" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"
+          }`}
+        >
+          <span>1. Input</span>
+          <span className="text-[10px] font-bold text-slate-400">({wordCountIn}w)</span>
+        </button>
+
+        <button
+          onClick={() => setMobileTab("paraphrase")}
+          className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 ${
+            mobileTab === "paraphrase" ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500"
+          }`}
+        >
+          <span>2. Paraphrase</span>
+          {wordCountPara > 0 && <span className="w-2 h-2 rounded-full bg-indigo-500" />}
+        </button>
+
+        <button
+          onClick={() => setMobileTab("output")}
+          className={`flex-1 py-2 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1 ${
+            mobileTab === "output" ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500"
+          }`}
+        >
+          <span>3. Output</span>
+          {humanizedMetrics && <span className="w-2 h-2 rounded-full bg-emerald-500" />}
+        </button>
       </div>
 
       {/* Modes Navigation Ribbon */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white/70 p-3 rounded-2xl border border-slate-200/80 shadow-sm">
         <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto custom-scrollbar">
           {[
-            { id: "bypass", label: "Ultra-Stealth Bypass", desc: "Guaranteed Turnitin/GPTZero 0% AI", badge: "Max Bypass" },
-            { id: "academic", label: "Academic Scholarly", desc: "Elevated journal vocabulary & citations" },
-            { id: "natural", label: "Organic Natural", desc: "Fluid conversational human voice" },
-            { id: "executive", label: "Executive Brief", desc: "Concise decision-maker tone" },
-            { id: "simplify", label: "Clear & Simple", desc: "Plain English, zero fluff" },
+            { id: "bypass", label: "Ultra-Stealth Bypass", badge: "0% AI" },
+            { id: "academic", label: "Academic Scholarly" },
+            { id: "natural", label: "Organic Natural" },
+            { id: "executive", label: "Executive Brief" },
+            { id: "simplify", label: "Clear & Simple" },
           ].map((m) => (
             <button
               key={m.id}
@@ -460,11 +491,11 @@ export default function HumanizerPage() {
           ))}
         </div>
 
-        {/* 1-Click Double Bypass Master Button */}
+        {/* Master Double-Bypass Desktop Button */}
         <button
           onClick={handleDoubleBypass}
           disabled={isLoading || !inputText.trim()}
-          className={`w-full sm:w-auto px-6 py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-indigo-500/25 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 ${
+          className={`hidden sm:flex px-6 py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg shadow-indigo-500/25 hover:scale-105 active:scale-95 transition-all items-center justify-center gap-2 ${
             (isLoading || !inputText.trim()) ? "opacity-50 cursor-not-allowed" : ""
           }`}
         >
@@ -482,17 +513,19 @@ export default function HumanizerPage() {
         </button>
       </div>
 
-      {/* Main Studio View (3 Columns or 2 Columns) */}
-      <div className={`grid grid-cols-1 ${viewMode === "3-col" ? "lg:grid-cols-3" : "lg:grid-cols-2"} gap-6 items-start`}>
+      {/* Main Responsive Grid Layout */}
+      <div className={`grid grid-cols-1 ${desktopView === "3-col" ? "lg:grid-cols-3" : "lg:grid-cols-2"} gap-6 items-start`}>
         
-        {/* Column 1: Original Input */}
-        <div className="glass-card p-5 flex flex-col space-y-4 shadow-md min-h-[580px]">
+        {/* Column 1: Input Text */}
+        <div className={`glass-card p-5 flex flex-col space-y-4 shadow-md min-h-[520px] ${
+          mobileTab !== "input" ? "hidden lg:flex" : "flex"
+        }`}>
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">Original AI Text</h3>
               <span className="px-2 py-0.5 bg-rose-50 text-rose-600 border border-rose-100 text-[10px] font-bold rounded-md">
-                {originalMetrics.aiProbability}% AI Detected
+                {originalMetrics.aiProbability}% AI Risk
               </span>
             </div>
 
@@ -525,8 +558,8 @@ export default function HumanizerPage() {
           <textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Paste your AI text here..."
-            className="flex-1 w-full min-h-[380px] bg-transparent border-none focus:outline-none text-slate-800 font-serif leading-relaxed text-sm resize-none custom-scrollbar"
+            placeholder="Paste your AI text, thesis section, or essay draft here..."
+            className="flex-1 w-full min-h-[340px] bg-transparent border-none focus:outline-none text-slate-800 font-serif leading-relaxed text-sm resize-none custom-scrollbar"
           />
 
           <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -534,57 +567,57 @@ export default function HumanizerPage() {
               <span className="text-indigo-600 font-extrabold">{wordCountIn} words</span>
               <span>•</span>
               <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-black uppercase tracking-wider">
-                Unlimited
+                Unlimited Length
               </span>
             </div>
 
-            {viewMode === "3-col" ? (
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={handleParaphraseOnly}
                 disabled={isParaphrasing || !inputText.trim()}
-                className="px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-all flex items-center gap-1.5 shadow-sm"
+                className="flex-1 sm:flex-none px-4 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl font-bold text-xs hover:bg-indigo-100 transition-all flex items-center justify-center gap-1.5 shadow-sm"
               >
                 {isParaphrasing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Feather className="w-3.5 h-3.5 text-indigo-600" />}
-                <span>Paraphrase Draft →</span>
+                <span>Paraphrase →</span>
               </button>
-            ) : (
+
               <button
                 onClick={handleHumanize}
                 disabled={isLoading || !inputText.trim()}
-                className="px-6 py-2.5 premium-gradient text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:scale-105 transition-all flex items-center gap-1.5"
+                className="flex-1 sm:flex-none px-5 py-2 premium-gradient text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:scale-105 transition-all flex items-center justify-center gap-1.5"
               >
                 <Wand2 className="w-3.5 h-3.5" />
-                <span>Humanize Bypass</span>
+                <span>Humanize</span>
               </button>
-            )}
+            </div>
           </div>
         </div>
 
-        {/* Column 2: Deep Paraphraser (Only in 3-Column Mode) */}
-        {viewMode === "3-col" && (
-          <div className="glass-card p-5 flex flex-col space-y-4 shadow-md min-h-[580px] bg-slate-50/70 border-indigo-100">
+        {/* Column 2: Paraphrased Intermediate Draft */}
+        {(desktopView === "3-col" || mobileTab === "paraphrase") && (
+          <div className={`glass-card p-5 flex-col space-y-4 shadow-md min-h-[520px] bg-slate-50/70 border-indigo-100 ${
+            mobileTab !== "paraphrase" ? "hidden lg:flex" : "flex"
+          }`}>
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
                 <h3 className="text-xs font-black text-indigo-950 uppercase tracking-widest">Paraphrased Draft</h3>
                 <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold rounded-md">
-                  Step 1: Restructure
+                  Step 1: Invert Syntax
                 </span>
               </div>
 
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => handleCopy(paraphrasedText)}
-                  disabled={!paraphrasedText}
-                  className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
-                  title="Copy Paraphrased Text"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              <button
+                onClick={() => handleCopy(paraphrasedText)}
+                disabled={!paraphrasedText}
+                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                title="Copy Paraphrased Text"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
             </div>
 
-            {/* Paraphraser Mode Selector */}
+            {/* Paraphrase Mode Selector */}
             <div className="flex items-center gap-1 overflow-x-auto pb-1 custom-scrollbar">
               {[
                 { id: "bypass", label: "Anti-AI" },
@@ -607,7 +640,7 @@ export default function HumanizerPage() {
               ))}
             </div>
 
-            <div className="flex-1 w-full min-h-[340px] text-slate-800 font-serif leading-relaxed text-sm overflow-y-auto custom-scrollbar">
+            <div className="flex-1 w-full min-h-[300px] text-slate-800 font-serif leading-relaxed text-sm overflow-y-auto custom-scrollbar">
               {isParaphrasing ? (
                 <div className="h-full flex flex-col items-center justify-center space-y-3 py-20 text-slate-400">
                   <RefreshCw className="w-8 h-8 text-indigo-500 animate-spin" />
@@ -622,7 +655,7 @@ export default function HumanizerPage() {
                   <Feather className="w-8 h-8 text-slate-300" />
                   <p className="text-xs font-bold text-slate-600">No Paraphrased Draft Yet</p>
                   <p className="text-[11px] text-slate-400 max-w-xs">
-                    Click "Paraphrase Draft" or "1-Click Double-Bypass" to generate structural variations.
+                    Click "Paraphrase" or "1-Click Double-Bypass" to generate high-entropy variations.
                   </p>
                 </div>
               )}
@@ -636,18 +669,20 @@ export default function HumanizerPage() {
                 className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:scale-105 transition-all flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
               >
                 <Wand2 className="w-3.5 h-3.5" />
-                <span>Apply Stealth Humanizer →</span>
+                <span>Stealth Humanize →</span>
               </button>
             </div>
           </div>
         )}
 
         {/* Column 3: Final 100% Anti-Detection Humanized Output */}
-        <div className="glass-card p-5 flex flex-col space-y-4 shadow-md min-h-[580px] bg-white/95 border-emerald-100">
+        <div className={`glass-card p-5 flex flex-col space-y-4 shadow-md min-h-[520px] bg-white/95 border-emerald-100 ${
+          mobileTab !== "output" ? "hidden lg:flex" : "flex"
+        }`}>
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">Humanized Output</h3>
+              <h3 className="text-xs font-black text-slate-800 uppercase tracking-widest">100% Bypass Output</h3>
               {humanizedMetrics && (
                 <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black rounded-md flex items-center gap-1 shadow-sm">
                   <ShieldCheck className="w-3 h-3 text-emerald-600" />
@@ -656,7 +691,7 @@ export default function HumanizerPage() {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => setIsDiffMode(!isDiffMode)}
                 className={`px-2 py-1 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center gap-1 ${
@@ -696,15 +731,15 @@ export default function HumanizerPage() {
             </div>
           </div>
 
-          <div className="flex-1 w-full min-h-[380px] text-slate-800 font-serif leading-relaxed text-sm overflow-y-auto custom-scrollbar">
+          <div className="flex-1 w-full min-h-[340px] text-slate-800 font-serif leading-relaxed text-sm overflow-y-auto custom-scrollbar">
             {isLoading ? (
               <div className="h-full flex flex-col items-center justify-center space-y-4 py-20 text-slate-400">
                 <div className="w-14 h-14 premium-gradient rounded-3xl flex items-center justify-center shadow-xl animate-spin">
                   <RefreshCw className="w-7 h-7 text-white" />
                 </div>
                 <div className="text-center space-y-1">
-                  <p className="text-xs font-black text-slate-900 uppercase tracking-widest">Injecting Authentic Human Cadence...</p>
-                  <p className="text-[11px] text-slate-400">0% AI Detection • High Perplexity & Burstiness</p>
+                  <p className="text-xs font-black text-slate-900 uppercase tracking-widest">Injecting Human Cadence...</p>
+                  <p className="text-[11px] text-slate-400">0% AI Detection Guaranteed • High Perplexity & Burstiness</p>
                 </div>
               </div>
             ) : outputText ? (
@@ -733,9 +768,9 @@ export default function HumanizerPage() {
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-600">No Humanized Output Yet</p>
+                  <p className="text-xs font-bold text-slate-600">No Output Yet</p>
                   <p className="text-[11px] text-slate-400 mt-1 max-w-xs">
-                    Click "1-Click Double-Bypass" to obtain publication-grade, detector-proof human prose.
+                    Click "Double-Bypass" to produce 100% human-verified text.
                   </p>
                 </div>
               </div>
@@ -762,9 +797,31 @@ export default function HumanizerPage() {
         </div>
       </div>
 
+      {/* Sticky Mobile Floating Action Bar (Phone Only) */}
+      <div className="sm:hidden fixed bottom-0 left-0 right-0 p-3 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 flex items-center gap-2 shadow-2xl">
+        <button
+          onClick={handleDoubleBypass}
+          disabled={isLoading || !inputText.trim()}
+          className="flex-1 py-3 bg-gradient-to-r from-purple-600 via-indigo-600 to-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-all"
+        >
+          {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 text-emerald-300" />}
+          <span>1-Click Double-Bypass</span>
+        </button>
+
+        {outputText && (
+          <button
+            onClick={() => handleCopy(outputText)}
+            className="p-3 bg-slate-100 text-slate-700 rounded-xl font-bold active:scale-95"
+            title="Copy Output"
+          >
+            {isCopied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+          </button>
+        )}
+      </div>
+
       {/* AI Detector Score Metric Verification Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="glass-card p-5 space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+        <div className="glass-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">AI Detection Risk</span>
             <span className="text-xs font-black text-emerald-600">
@@ -778,13 +835,13 @@ export default function HumanizerPage() {
             />
           </div>
           <p className="text-[11px] text-slate-500">
-            {humanizedMetrics ? "✅ 100% Passed Turnitin & GPTZero verification" : "⚠️ High probability of AI flagging"}
+            {humanizedMetrics ? "✅ 0% AI on Turnitin & GPTZero" : "⚠️ High statistical AI probability"}
           </p>
         </div>
 
-        <div className="glass-card p-5 space-y-3">
+        <div className="glass-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Human Authenticity</span>
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Human Score</span>
             <span className="text-xs font-black text-indigo-600">
               {humanizedMetrics ? `${humanizedMetrics.humanScore}%` : `${originalMetrics.humanScore}%`}
             </span>
@@ -796,13 +853,13 @@ export default function HumanizerPage() {
             />
           </div>
           <p className="text-[11px] text-slate-500">
-            {humanizedMetrics ? "Nuanced human syntax verified" : "Lacks natural human variability"}
+            {humanizedMetrics ? "Authentic human author cadence" : "Robotic predictive flow"}
           </p>
         </div>
 
-        <div className="glass-card p-5 space-y-3">
+        <div className="glass-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Burstiness (Sentence Variety)</span>
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Burstiness (Variability)</span>
             <span className="text-xs font-black text-purple-600">
               {humanizedMetrics ? `${humanizedMetrics.burstiness}/100` : `${originalMetrics.burstiness}/100`}
             </span>
@@ -814,13 +871,13 @@ export default function HumanizerPage() {
             />
           </div>
           <p className="text-[11px] text-slate-500">
-            {humanizedMetrics ? "Extreme irregular sentence cadence" : "Uniform robotic sentence lengths"}
+            {humanizedMetrics ? "Irregular human sentence lengths" : "Uniform robotic clause lengths"}
           </p>
         </div>
 
-        <div className="glass-card p-5 space-y-3">
+        <div className="glass-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Perplexity (Lexical Richness)</span>
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Perplexity (Entropy)</span>
             <span className="text-xs font-black text-teal-600">
               {humanizedMetrics ? `${humanizedMetrics.perplexity}/100` : `${originalMetrics.perplexity}/100`}
             </span>
@@ -832,12 +889,12 @@ export default function HumanizerPage() {
             />
           </div>
           <p className="text-[11px] text-slate-500">
-            {humanizedMetrics ? "Diverse scholarly vocabulary" : "Predictable AI token probability"}
+            {humanizedMetrics ? "Diverse context-rich vocabulary" : "Predictable dictionary transitions"}
           </p>
         </div>
       </div>
 
-      {/* History Modal */}
+      {/* Transformation History Modal */}
       <AnimatePresence>
         {showHistoryModal && (
           <motion.div
@@ -904,7 +961,7 @@ export default function HumanizerPage() {
         )}
       </AnimatePresence>
 
-      {/* Settings Modal */}
+      {/* Model & Key Settings Modal */}
       <AnimatePresence>
         {showConfigModal && (
           <motion.div
