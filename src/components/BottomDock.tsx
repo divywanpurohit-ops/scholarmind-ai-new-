@@ -11,7 +11,8 @@ import {
   BarChart3, 
   Search,
   Plus,
-  Wand2
+  Wand2,
+  Feather
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import Link from "next/link";
 const tools = [
   { icon: Search, label: "Search", href: "/search" },
   { icon: Wand2, label: "Humanizer", href: "/humanizer" },
+  { icon: Feather, label: "Paraphrase", href: "/paraphraser" },
   { icon: Languages, label: "Translate", href: "/translator" },
   { icon: Presentation, label: "PPT", href: "/ppt" },
   { icon: Video, label: "Video", href: "/video" },

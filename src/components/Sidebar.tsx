@@ -21,7 +21,8 @@ import {
   Sparkles,
   Zap,
   X,
-  Wand2
+  Wand2,
+  Feather
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,10 +30,11 @@ import { cn } from "@/lib/utils";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/" },
+  { icon: Wand2, label: "AI Humanizer Pro", href: "/humanizer", isNew: true },
+  { icon: Feather, label: "AI Paraphraser Pro", href: "/paraphraser", isNew: true },
   { icon: Search, label: "Academic Search", href: "/search" },
   { icon: Library, label: "My Library", href: "/library" },
   { icon: FileText, label: "Literature Review", href: "/review" },
-  { icon: Wand2, label: "AI Humanizer Pro", href: "/humanizer", isNew: true },
   { icon: Languages, label: "Translator Pro", href: "/translator" },
   { icon: Presentation, label: "PPT Studio", href: "/ppt" },
   { icon: Video, label: "Video Studio", href: "/video" },

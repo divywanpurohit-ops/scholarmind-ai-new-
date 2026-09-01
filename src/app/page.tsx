@@ -17,7 +17,8 @@ import {
   Calculator,
   ShieldCheck,
   CheckCircle2,
-  Wand2
+  Wand2,
+  Feather
 } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -26,7 +27,8 @@ import { cn } from "@/lib/utils";
 import ScientificDiscovery from "@/components/ScientificDiscovery";
 
 const actionCards = [
-  { title: "AI Humanizer Pro", desc: "100% bypass AI detection (Turnitin, GPTZero, CopyLeaks).", icon: Wand2, href: "/humanizer", color: "bg-indigo-600" },
+  { title: "AI Humanizer Pro", desc: "100% bypass AI detection (Turnitin, GPTZero, CopyLeaks) with Double-Bypass.", icon: Wand2, href: "/humanizer", color: "bg-indigo-600" },
+  { title: "AI Paraphraser Pro", desc: "Deep structural rewriting, syntactic inversion, and scholarly modes.", icon: Feather, href: "/paraphraser", color: "bg-purple-600" },
   { title: "Academic Search", desc: "Access 200M+ peer-reviewed papers with AI summaries.", icon: Search, href: "/search", color: "bg-blue-600" },
   { title: "AI Writer", desc: "Draft methodology, findings, and abstracts instantly.", icon: PenTool, href: "/writer", color: "bg-emerald-600" },
   { title: "Review Synthesis", desc: "Synthesize literature reviews from multiple DOIs.", icon: BookOpen, href: "/review", color: "bg-rose-600" },
