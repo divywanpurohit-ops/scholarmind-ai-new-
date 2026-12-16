@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { HUMAN_STYLE_INSTRUCTION } from "@/lib/humanizePrompt";
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,9 @@ export async function POST(req: NextRequest) {
 - General knowledge, coding, and problem-solving
 - Summarizing papers, explaining theories, generating ideas
 
-Respond in a conversational, helpful tone. Use markdown formatting when helpful. Keep responses concise but insightful. If the user writes in Hindi or Urdu, respond in the same language.`
+Respond in a conversational, helpful tone. Use markdown formatting when helpful. Keep responses concise but insightful. If the user writes in Hindi or Urdu, respond in the same language.
+
+${HUMAN_STYLE_INSTRUCTION}`
             }]
           },
           contents: conversationParts,

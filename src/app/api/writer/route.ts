@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { HUMAN_STYLE_INSTRUCTION } from "@/lib/humanizePrompt";
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,9 +35,12 @@ export async function POST(req: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: HUMAN_STYLE_INSTRUCTION }],
+          },
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.7,
+            temperature: 0.85,
             maxOutputTokens: 4096, 
           },
         }),
