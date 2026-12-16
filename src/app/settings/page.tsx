@@ -19,7 +19,9 @@ import {
   Trash2,
   Video,
   Search,
-  Zap
+  Zap,
+  Download,
+  Upload
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -386,6 +388,67 @@ export default function SettingsPage() {
                        </div>
                        <div className="w-12 h-6 bg-slate-200 rounded-full relative">
                           <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-sm" />
+                       </div>
+                    </div>
+
+                    {/* Local Data Backup (Export / Import JSON) */}
+                    <div className="p-5 bg-indigo-50/60 border border-indigo-100 rounded-2xl space-y-4">
+                       <div className="flex items-center gap-3">
+                          <Database className="w-5 h-5 text-indigo-600" />
+                          <div>
+                             <h3 className="text-sm font-bold text-slate-800">Local Data Backup (JSON)</h3>
+                             <p className="text-xs text-slate-500">Export or restore your saved papers, notes, and settings.</p>
+                          </div>
+                       </div>
+                       <div className="flex flex-wrap gap-3">
+                          <button
+                             type="button"
+                             onClick={() => {
+                               const backup: Record<string, string | null> = {};
+                               for (let i = 0; i < localStorage.length; i++) {
+                                 const key = localStorage.key(i);
+                                 if (key) backup[key] = localStorage.getItem(key);
+                               }
+                               const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+                               const url = URL.createObjectURL(blob);
+                               const a = document.createElement("a");
+                               a.href = url;
+                               a.download = `scholarmind-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                               a.click();
+                               URL.revokeObjectURL(url);
+                             }}
+                             className="flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 transition-all shadow-sm"
+                          >
+                             <Download className="w-4 h-4" />
+                             Backup / Export Data
+                          </button>
+                          <label className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all cursor-pointer shadow-sm">
+                             <Upload className="w-4 h-4 text-indigo-600" />
+                             Restore / Import JSON
+                             <input
+                                type="file"
+                                accept=".json"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const reader = new FileReader();
+                                  reader.onload = (ev) => {
+                                    try {
+                                      const parsed = JSON.parse(ev.target?.result as string);
+                                      Object.entries(parsed).forEach(([k, v]) => {
+                                        if (typeof v === "string") localStorage.setItem(k, v);
+                                      });
+                                      alert("Data restored successfully! Reloading...");
+                                      window.location.reload();
+                                    } catch {
+                                      alert("Invalid backup JSON file.");
+                                    }
+                                  };
+                                  reader.readAsText(file);
+                                }}
+                             />
+                          </label>
                        </div>
                     </div>
                  </div>

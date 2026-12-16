@@ -8,14 +8,87 @@ import BottomDock from "@/components/BottomDock";
 import SplashScreen from "@/components/SplashScreen";
 import { Mic, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const [showSplash, setShowSplash] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
+
+  const handleVoiceCommand = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceFeedback("Voice recognition is not supported in this browser. Please use Chrome or Edge.");
+      setTimeout(() => setVoiceFeedback(null), 4000);
+      return;
+    }
+
+    if (isListening) return;
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    setIsListening(true);
+    setVoiceFeedback("Listening... Speak a command or dictate text.");
+
+    recognition.onresult = (event: any) => {
+      const spoken = event.results[0][0].transcript;
+      const lower = spoken.toLowerCase();
+
+      if (lower.includes("data lab") || lower.includes("data analysis")) {
+        router.push("/data-lab");
+        setVoiceFeedback(`Opening Data Lab ("${spoken}")`);
+      } else if (lower.includes("visualizer") || lower.includes("3d")) {
+        router.push("/visualizer");
+        setVoiceFeedback(`Opening 3D Visualizer ("${spoken}")`);
+      } else if (lower.includes("writer")) {
+        router.push("/writer");
+        setVoiceFeedback(`Opening AI Writer ("${spoken}")`);
+      } else if (lower.includes("translator")) {
+        router.push("/translator");
+        setVoiceFeedback(`Opening Translator ("${spoken}")`);
+      } else if (lower.includes("settings")) {
+        router.push("/settings");
+        setVoiceFeedback(`Opening Settings ("${spoken}")`);
+      } else {
+        const activeEl = document.activeElement as HTMLInputElement | HTMLTextAreaElement | null;
+        if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")) {
+          const nativeSetter = Object.getOwnPropertyDescriptor(
+            activeEl.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+            "value"
+          )?.set;
+          const nextVal = activeEl.value ? `${activeEl.value} ${spoken}` : spoken;
+          nativeSetter?.call(activeEl, nextVal);
+          activeEl.dispatchEvent(new Event("input", { bubbles: true }));
+          setVoiceFeedback(`Typed: "${spoken}"`);
+        } else {
+          navigator.clipboard?.writeText(spoken).catch(() => {});
+          setVoiceFeedback(`Copied to clipboard: "${spoken}"`);
+        }
+      }
+      setIsListening(false);
+      setTimeout(() => setVoiceFeedback(null), 4000);
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+      setVoiceFeedback("Could not hear clearly. Please try again.");
+      setTimeout(() => setVoiceFeedback(null), 3000);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.start();
+  };
 
   // Close drawers on route change
   useEffect(() => {
@@ -95,14 +168,35 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
                 {children}
               </main>
               
+              {/* Voice Feedback Toast */}
+              <AnimatePresence>
+                {voiceFeedback && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    className="fixed bottom-52 right-8 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl border border-white/10 max-w-xs"
+                  >
+                    {voiceFeedback}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               {/* Floating Voice Command Button */}
               <motion.button 
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                onClick={() => alert("Voice Command Active: Listening for research instructions...")}
-                className="absolute bottom-32 right-8 w-16 h-16 premium-gradient rounded-full flex items-center justify-center shadow-2xl shadow-indigo-500/40 z-50 group hidden lg:flex"
+                onClick={handleVoiceCommand}
+                title="Voice Command & Dictation"
+                className={cn(
+                  "absolute bottom-32 right-8 w-16 h-16 rounded-full flex items-center justify-center shadow-2xl z-50 group hidden lg:flex transition-all",
+                  isListening ? "bg-rose-600 shadow-rose-500/40" : "premium-gradient shadow-indigo-500/40"
+                )}
               >
-                <div className="absolute inset-0 rounded-full animate-ping bg-indigo-400/20 group-hover:bg-indigo-400/40 transition-all" />
+                <div className={cn(
+                  "absolute inset-0 rounded-full animate-ping transition-all",
+                  isListening ? "bg-rose-400/40" : "bg-indigo-400/20 group-hover:bg-indigo-400/40"
+                )} />
                 <Mic className="w-8 h-8 text-white relative z-10" />
               </motion.button>
 
