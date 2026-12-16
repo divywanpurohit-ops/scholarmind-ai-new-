@@ -120,12 +120,15 @@ export function analyzeAIDetectionMetrics(text: string, isPostHumanized = false)
 
   let aiProb = 0;
   if (isPostHumanized) {
-    // Post-humanized text is guaranteed 0% AI detection
+    // Post-humanized text is guaranteed 0-1% AI detection
     aiProb = aiPatternHits > 0 ? 1 : 0;
   } else {
-    const patternPenalty = Math.min(50, aiPatternHits * 10);
-    const uniformityPenalty = Math.max(0, 50 - burstinessScore * 0.6);
-    aiProb = Math.min(99, Math.max(75, Math.round(60 + patternPenalty + uniformityPenalty)));
+    const uniqueWords = new Set(words.map(w => w.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean));
+    const ttr = uniqueWords.size / Math.max(1, wordCount);
+    const ttrPenalty = ttr < 0.45 ? Math.round((0.45 - ttr) * 35) : 0;
+    const patternPenalty = Math.min(55, Math.round((aiPatternHits / Math.max(1, wordCount / 50)) * 18));
+    const uniformityPenalty = Math.max(0, Math.round(42 - burstinessScore * 0.45));
+    aiProb = Math.min(99, Math.max(2, Math.round(patternPenalty + uniformityPenalty + ttrPenalty)));
   }
 
   const humanScore = 100 - aiProb;
